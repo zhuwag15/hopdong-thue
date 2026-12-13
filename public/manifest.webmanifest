@@ -1,0 +1,9 @@
+{
+  "name": "Hợp đồng thuê căn hộ",
+  "short_name": "Hợp đồng",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f2f4f7",
+  "theme_color": "#1f3a5f",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

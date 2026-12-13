@@ -1,0 +1,17 @@
+[
+ {
+  "id": "hoa-xuan",
+  "name": "Hòa Xuân",
+  "ready": true
+ },
+ {
+  "id": "ton-dan",
+  "name": "Tôn Đản",
+  "ready": false
+ },
+ {
+  "id": "lien-chieu",
+  "name": "Liên Chiểu",
+  "ready": false
+ }
+]

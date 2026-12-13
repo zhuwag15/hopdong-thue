@@ -1,0 +1,24 @@
+services:
+  hopdong:
+    build: .
+    image: hopdong-thue:latest
+    container_name: hopdong-thue
+    restart: unless-stopped
+    ports:
+      - "8080:80"     # đặt sau reverse proxy có HTTPS (bắt buộc để mở camera)
+
+  # Tuỳ chọn: chỉ dùng trong mạng LAN, Caddy tự cấp chứng chỉ nội bộ.
+  # Bật bằng: docker compose --profile lan up -d   (cài chứng chỉ gốc của Caddy lên điện thoại)
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["lan"]
+    restart: unless-stopped
+    ports:
+      - "8443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [hopdong]
+
+volumes:
+  caddy_data:

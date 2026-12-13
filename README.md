@@ -1,0 +1,73 @@
+# Tool điền Hợp đồng thuê căn hộ
+
+Hỗ trợ nhiều cơ sở, mỗi cơ sở một form riêng: **Hòa Xuân** (đã có form), **Tôn Đản**, **Liên Chiểu** (chờ bổ sung form). Thời hạn hợp đồng mặc định **24 tháng**.
+
+Web app chạy trên điện thoại: quét CCCD/hộ chiếu → tự điền hợp đồng → khách ký trên màn hình → xuất 4 ảnh JPG giống chụp tờ giấy bằng điện thoại.
+
+Mọi xử lý (quét QR, OCR, vẽ ảnh) chạy **trên trình duyệt điện thoại**, server chỉ phát file tĩnh. Không lưu thông tin khách ở đâu cả. Trên máy chỉ lưu cài đặt (giá thuê, cọc, kiểu ảnh) và chữ ký bên cho thuê (nếu bật).
+
+## Chạy trên Proxmox (VM/LXC có Docker)
+
+```bash
+docker compose up -d --build        # http://<ip-vm>:8080
+```
+
+**Camera chỉ mở được qua HTTPS.** Chọn 1 trong các cách:
+
+| Cách | Làm gì |
+|---|---|
+| Đã có reverse proxy (Nginx Proxy Manager, Traefik, Caddy…) | Trỏ domain, ví dụ `hopdong.domain.vn` → `http://<ip-vm>:8080`, bật SSL |
+| Cloudflare Tunnel | `cloudflared tunnel` trỏ về `http://localhost:8080`, nên bật thêm Cloudflare Access để giới hạn người dùng |
+| Chỉ dùng trong LAN | Sửa IP trong `Caddyfile` → `docker compose --profile lan up -d` → mở `https://<ip>:8443`, rồi cài chứng chỉ gốc của Caddy lên điện thoại (`docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt`) |
+
+Không có HTTPS thì nút **“Chụp / chọn ảnh”** vẫn dùng được, vì nó dùng camera gốc của điện thoại.
+
+Mở trang → menu trình duyệt → **Thêm vào màn hình chính** để dùng như app.
+
+## Cách dùng
+
+1. **Quét**
+   - **CCCD**: đọc mã QR mặt trước, ra đủ họ tên, ngày sinh, số CCCD và địa chỉ, có dấu.
+   - **Hộ chiếu**: đọc 2 dòng MRZ. App tự sửa lỗi đọc nhầm (O/0, I/1…) bằng chữ số kiểm tra. Hộ chiếu không có địa chỉ nên phải nhập tay.
+   - Chế độ hộ chiếu cũng đọc được mặt sau CCCD (3 dòng MRZ), nhưng tên sẽ không dấu.
+   - Mẹo: nếu quét trực tiếp khó lấy nét, dùng **Chụp / chọn ảnh**. Camera gốc lấy nét tốt hơn, nhất là trên iPhone.
+2. Nhập SĐT, số tháng (ngày kết thúc tự tính), tiền thuê, cọc… Các ô tiền, kỳ thanh toán, kiểu ảnh được nhớ cho lần sau.
+3. Khách ký vào ô. Nếu tick “Chèn chữ ký bên cho thuê”, chỉ cần ký 1 lần, chữ ký được lưu trên máy.
+4. **Tạo ảnh**: chọn kiểu điền (viết tay hoặc đánh máy), nét chữ tay (viết liền nghiêng hoặc chữ in tay), màu mực (xanh, đen), nền (bàn gỗ, bàn sáng, nền tối, hoặc ảnh phẳng không hiệu ứng), độ hiệu ứng và độ phân giải. Bấm **Chia sẻ** để gửi thẳng qua Zalo, hoặc **Tải về**. Mỗi lần bấm “Tạo lại” là một góc chụp khác.
+
+## Thêm / sửa form cho từng cơ sở
+
+1. Đặt file Word vào `tools/forms/` đúng tên trong `tools/sites.json`:
+   - `tools/forms/hoa-xuan.docx`
+   - `tools/forms/ton-dan.docx`
+   - `tools/forms/lien-chieu.docx`
+   Muốn thêm cơ sở mới thì thêm một dòng vào `tools/sites.json`.
+2. Dựng lại:
+   ```bash
+   pip install pymupdf          # cần thêm libreoffice
+   python3 tools/build_pages.py            # tất cả cơ sở có file .docx
+   python3 tools/build_pages.py ton-dan    # hoặc một cơ sở
+   ```
+   Script dựng ảnh các trang vào `public/assets/sites/<id>/` và tự dò vị trí ô trống dựa theo chữ đứng trước dãy chấm (“lập Ngày”, “tổng cộng là”, “đặt cọc là”…) và các dòng trong phần **BÊN THUÊ**. Nếu form mới dùng câu chữ khác, script sẽ báo những ô không tìm thấy; khi đó sửa `DOT_FIELDS` / `COLON_FIELDS` ở đầu script.
+3. Đổi `VERSION` trong `public/sw.js`, rồi `docker compose up -d --build`.
+
+Trên app: chọn cơ sở ở đầu trang. Tiền thuê, cọc, kỳ thanh toán và chữ ký bên cho thuê được nhớ **riêng cho từng cơ sở**.
+
+## Cấu trúc
+
+```
+public/
+  index.html, css/app.css
+  js/app.js        giao diện, luồng chính
+  js/scanner.js    camera, QR (zxing-wasm + BarcodeDetector), OCR MRZ (tesseract.js)
+  js/cccd.js       đọc chuỗi QR CCCD
+  js/mrz.js        đọc MRZ TD3/TD1 + sửa lỗi bằng chữ số kiểm tra
+  js/render.js     điền chữ, chữ ký lên trang
+  js/handwriting.js mô phỏng chữ viết tay bút bi
+  js/photo.js      hiệu ứng ảnh chụp (phối cảnh, giấy cong, bóng, ánh sáng, nhiễu)
+  js/signature.js  bảng ký
+  assets/sites.json            danh sách cơ sở (sinh tự động)
+  assets/sites/<id>/           ảnh trang + layout.json của từng cơ sở
+  vendor/          thư viện + font (chạy offline, không gọi CDN)
+tools/sites.json, tools/forms/*.docx, tools/build_pages.py
+```

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Hợp đồng thuê căn hộ</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>Hợp đồng thuê căn hộ</h1>
+  <button id="btnReset" class="ghost small" type="button">Khách mới</button>
+</header>
+
+<main>
+  <!-- Cơ sở -->
+  <section class="card site">
+    <label>Cơ sở
+      <select id="site"></select>
+    </label>
+    <p id="siteNote" class="status err" hidden>Chưa có form cho cơ sở này. Thêm file Word vào <code>tools/forms/</code> rồi chạy <code>tools/build_pages.py</code>.</p>
+  </section>
+
+  <!-- 1. Quét -->
+  <section class="card">
+    <h2><span class="n">1</span> Quét giấy tờ</h2>
+    <div class="seg" role="tablist">
+      <button type="button" class="on" data-kind="cccd">CCCD (mã QR)</button>
+      <button type="button" data-kind="passport">Hộ chiếu (MRZ)</button>
+    </div>
+    <p class="hint" id="scanHint">Đưa mã QR ở góc trên bên phải mặt trước CCCD vào khung.</p>
+    <div class="row2">
+      <button id="btnLive" type="button" class="primary">Quét bằng camera</button>
+      <label class="btn">Chụp / chọn ảnh
+        <input id="fileScan" type="file" accept="image/*" capture="environment" hidden>
+      </label>
+    </div>
+    <p id="scanStatus" class="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 2. Bên thuê -->
+  <section class="card">
+    <h2><span class="n">2</span> Bên thuê</h2>
+    <label>Họ và tên<input id="tenant_name" autocomplete="off"></label>
+    <div class="row2">
+      <label>Ngày sinh<input id="tenant_dob" placeholder="dd/mm/yyyy" inputmode="numeric"></label>
+      <label>Điện thoại<input id="tenant_phone" type="tel" inputmode="tel"></label>
+    </div>
+    <label>Số CCCD / Hộ chiếu<input id="tenant_id" autocomplete="off"></label>
+    <label>Địa chỉ thường trú<textarea id="tenant_address" rows="2"></textarea></label>
+  </section>
+
+  <!-- 3. Thông tin thuê -->
+  <section class="card">
+    <h2><span class="n">3</span> Thông tin thuê</h2>
+    <label>Ngày lập hợp đồng<input id="sign_date" type="date"></label>
+    <div class="row3">
+      <label>Số tháng<input id="term_months" inputmode="numeric" placeholder="24" value="24"></label>
+      <label>Từ ngày<input id="term_from" type="date"></label>
+      <label>Đến ngày<input id="term_to" type="date"></label>
+    </div>
+    <div class="row2">
+      <label>Tiền thuê / tháng (VND)<input id="rent" inputmode="numeric" class="money" data-site></label>
+      <label>Tiền cọc (VND)<input id="deposit" inputmode="numeric" class="money" data-site></label>
+    </div>
+    <div class="row2">
+      <label>Thanh toán mấy tháng/lần<input id="pay_cycle" inputmode="numeric" data-site placeholder="01"></label>
+      <label>Trước ngày<input id="pay_before" data-site placeholder="05"></label>
+    </div>
+  </section>
+
+  <!-- 4. Chữ ký -->
+  <section class="card">
+    <h2><span class="n">4</span> Chữ ký</h2>
+    <div class="sighead"><b>Bên thuê ký</b><button type="button" class="ghost small" id="clrTenant">Xoá</button></div>
+    <canvas id="padTenant" class="pad"></canvas>
+    <label class="check"><input type="checkbox" id="useLandlord" data-site> Chèn chữ ký bên cho thuê</label>
+    <div id="landlordBox" hidden>
+      <div class="sighead"><b>Bên cho thuê ký</b> <small>(lưu riêng từng cơ sở)</small><button type="button" class="ghost small" id="clrLandlord">Xoá</button></div>
+      <canvas id="padLandlord" class="pad"></canvas>
+    </div>
+  </section>
+
+  <!-- 5. Xuất ảnh -->
+  <section class="card">
+    <h2><span class="n">5</span> Xuất ảnh</h2>
+    <div class="row3 eq">
+      <label>Kiểu điền
+        <select id="fillMode" data-keep><option value="hand">Viết tay</option><option value="typed">Đánh máy</option></select>
+      </label>
+      <label class="handOnly">Nét chữ
+        <select id="handStyle" data-keep><option value="cursive">Viết liền, nghiêng</option><option value="print">Chữ in tay</option></select>
+      </label>
+      <label class="handOnly">Màu mực
+        <select id="inkColor" data-keep><option value="blue">Bút bi xanh</option><option value="black">Bút bi đen</option></select>
+      </label>
+    </div>
+    <div class="row2">
+      <label>Nền chụp
+        <select id="bg" data-keep>
+          <option value="wood">Bàn gỗ</option><option value="desk">Bàn sáng màu</option>
+          <option value="dark">Nền tối</option><option value="none">Không hiệu ứng (ảnh phẳng)</option>
+        </select>
+      </label>
+    </div>
+    <label>Độ “giống ảnh chụp” <output id="intensityOut">100%</output>
+      <input id="intensity" type="range" min="0" max="150" value="100" data-keep>
+    </label>
+    <label>Độ phân giải
+      <select id="res" data-keep><option value="2268x3024">7 MP (nhẹ, gửi Zalo)</option><option value="3024x4032">12 MP (như máy ảnh điện thoại)</option></select>
+    </label>
+    <button id="btnMake" type="button" class="primary big">Tạo ảnh hợp đồng</button>
+    <div id="results" class="results"></div>
+    <div id="resultActions" class="row2" hidden>
+      <button id="btnShare" type="button" class="primary">Chia sẻ (Zalo…)</button>
+      <button id="btnDownload" type="button">Tải về máy</button>
+    </div>
+    <button id="btnAgain" type="button" class="ghost" hidden>Tạo lại góc chụp khác</button>
+  </section>
+  <p class="foot">Mọi xử lý chạy trên điện thoại, thông tin giấy tờ không được gửi đi đâu.</p>
+</main>
+
+<!-- Camera -->
+<div id="cam" class="cam" hidden>
+  <video id="video" muted playsinline></video>
+  <div class="guide"><div id="guideBox" class="box qr"></div></div>
+  <p id="camMsg" class="cammsg">Đang mở camera…</p>
+  <div class="cambar">
+    <button id="btnCamClose" type="button" class="ghost light">Đóng</button>
+    <button id="btnSnap" type="button" class="shutter" hidden aria-label="Chụp"></button>
+    <span style="width:64px"></span>
+  </div>
+</div>
+
+<!-- Xem ảnh lớn -->
+<div id="viewer" class="viewer" hidden><img id="viewerImg" alt=""></div>
+
+<script src="vendor/zxing/zxing-reader.js"></script>
+<script src="vendor/tesseract/tesseract.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

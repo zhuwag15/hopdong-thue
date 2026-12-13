@@ -1,0 +1,374 @@
+import { scanCCCDImage, scanMRZImage, openCamera, liveQR, parseCCCD, warmupOCR, toCanvas } from "./scanner.js";
+import { loadAssets, loadSites, renderPage, pageCount } from "./render.js";
+import { makePhoto, toJpeg } from "./photo.js";
+import { SignaturePad, trimCanvas } from "./signature.js";
+
+const $ = (id) => document.getElementById(id);
+const STORE = "hdthue.settings.v1";
+const SITE_STORE = "hdthue.site.v1.";        // + id cơ sở: tiền thuê, cọc, kỳ thanh toán…
+const LANDLORD_SIG = "hdthue.landlordSig.v1."; // + id cơ sở
+const LAST_SITE = "hdthue.lastSite";
+const DEFAULT_MONTHS = 24;
+let kind = "cccd";
+let outputs = [];
+let site = null;       // { id, name, ready }
+let sites = [];
+let assetsP = Promise.reject(new Error("Chưa chọn cơ sở"));
+assetsP.catch(() => {});
+
+// ---------- tiện ích ----------
+const pad2 = (n) => String(n).padStart(2, "0");
+const toISO = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const fromISO = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const vnDate = (iso) => { if (!iso) return ""; const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; };
+const money = (s) => { const d = String(s).replace(/\D/g, ""); return d ? Number(d).toLocaleString("vi-VN").replace(/,/g, ".") : ""; };
+function status(msg, cls = "") { const el = $("scanStatus"); el.textContent = msg; el.className = "status " + cls; }
+function slug(s) { return (s || "khach").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, ""); }
+
+function addMonths(iso, n) {
+  const d = fromISO(iso);
+  const day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + n);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last));
+  return toISO(d);
+}
+
+// ---------- lưu cài đặt (chung + riêng từng cơ sở) ----------
+function readFields(sel) {
+  const s = {};
+  document.querySelectorAll(sel).forEach((el) => (s[el.id] = el.type === "checkbox" ? el.checked : el.value));
+  return s;
+}
+// keepDefault: ô chưa lưu thì giữ giá trị mặc định (cài đặt chung); false = xoá trống (đổi cơ sở)
+function writeFields(sel, s, keepDefault = true) {
+  document.querySelectorAll(sel).forEach((el) => {
+    const v = s[el.id];
+    if (v === undefined && keepDefault) return;
+    if (el.type === "checkbox") el.checked = !!v;
+    else el.value = v ?? "";
+    if (el.tagName === "SELECT" && el.selectedIndex < 0) el.selectedIndex = 0;
+  });
+}
+function saveSettings() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(readFields("[data-keep]")));
+    if (site) localStorage.setItem(SITE_STORE + site.id, JSON.stringify(readFields("[data-site]")));
+  } catch {}
+}
+function loadSettings() {
+  try { writeFields("[data-keep]", JSON.parse(localStorage.getItem(STORE) || "{}")); } catch {}
+}
+function loadSiteSettings() {
+  try { writeFields("[data-site]", JSON.parse(localStorage.getItem(SITE_STORE + site.id) || "{}"), false); } catch {}
+}
+
+// ---------- form ----------
+function fillTenant(d) {
+  for (const k of ["tenant_name", "tenant_dob", "tenant_id", "tenant_address"]) {
+    if (d[k]) { $(k).value = d[k]; $(k).classList.add("filled"); }
+  }
+}
+function setToday() {
+  const t = toISO(new Date());
+  $("sign_date").value = t;
+  if (!$("term_from").value) $("term_from").value = t;
+  updateEnd();
+}
+function updateEnd() {
+  const n = parseInt($("term_months").value, 10);
+  if ($("term_from").value && n > 0) $("term_to").value = addMonths($("term_from").value, n);
+}
+$("term_months").addEventListener("input", updateEnd);
+$("term_from").addEventListener("change", updateEnd);
+document.querySelectorAll(".money").forEach((el) => el.addEventListener("input", () => { el.value = money(el.value); }));
+document.querySelectorAll("[data-keep],[data-site]").forEach((el) => el.addEventListener("change", saveSettings));
+document.querySelectorAll("input,textarea").forEach((el) => el.addEventListener("input", () => el.classList.remove("filled")));
+function syncFillMode() {
+  document.querySelectorAll(".handOnly").forEach((el) => (el.style.visibility = $("fillMode").value === "hand" ? "" : "hidden"));
+  padTenantColor();
+}
+function padTenantColor() {
+  // chữ ký cùng màu mực với phần viết tay
+  if (typeof padTenant !== "undefined") padTenant.color = $("inkColor").value === "black" ? "#1c1c22" : "#16307a";
+}
+$("fillMode").addEventListener("change", syncFillMode);
+$("inkColor").addEventListener("change", padTenantColor);
+$("intensity").addEventListener("input", () => ($("intensityOut").textContent = $("intensity").value + "%"));
+
+$("btnReset").addEventListener("click", () => {
+  if (!confirm("Xoá thông tin khách hiện tại?")) return;
+  ["tenant_name", "tenant_dob", "tenant_id", "tenant_address", "tenant_phone", "term_from", "term_to"].forEach((k) => { $(k).value = ""; $(k).classList.remove("filled"); });
+  $("term_months").value = DEFAULT_MONTHS;
+  padTenant.clear();
+  $("results").innerHTML = ""; $("resultActions").hidden = true; $("btnAgain").hidden = true;
+  outputs = [];
+  setToday(); status("");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+// ---------- chọn loại giấy tờ ----------
+document.querySelectorAll(".seg button").forEach((b) =>
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
+    kind = b.dataset.kind;
+    $("scanHint").textContent = kind === "cccd"
+      ? "Đưa mã QR ở góc trên bên phải mặt trước CCCD vào khung."
+      : "Chụp trang có ảnh của hộ chiếu, rõ 2 dòng chữ <<< ở cuối trang. Cũng đọc được mặt sau CCCD (3 dòng).";
+    if (kind === "passport") warmupOCR();
+  }));
+
+function applyResult(res) {
+  if (res.error) { status(res.error, "err"); return false; }
+  const d = res.data;
+  fillTenant(d);
+  let msg = d.kind === "cccd" ? "Đã đọc CCCD. Kiểm tra lại thông tin bên dưới." : "Đã đọc MRZ. Kiểm tra lại thông tin bên dưới.";
+  if (d.kind !== "cccd" && !d.valid) msg = "Đọc được một phần, có ô chưa khớp mã kiểm tra — hãy soát lại số giấy tờ và ngày sinh.";
+  if (d.noAccents) msg += " Tên từ MRZ không có dấu, nên sửa lại cho đúng.";
+  if (d.kind !== "cccd" && !$("tenant_address").value && d.nationality) $("tenant_address").placeholder = `Quốc tịch: ${d.nationality} — nhập địa chỉ`;
+  status(msg, d.valid === false ? "err" : "ok");
+  navigator.vibrate?.(60);
+  return true;
+}
+
+// ---------- quét từ ảnh ----------
+$("fileScan").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  status("Đang đọc ảnh…");
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: "from-image" }).catch(() => createImageBitmap(f));
+    const res = kind === "cccd" ? await scanCCCDImage(bmp) : await scanMRZImage(bmp, null, (m) => status(m));
+    applyResult(res);
+  } catch (err) {
+    console.error(err);
+    status("Lỗi đọc ảnh: " + err.message, "err");
+  }
+});
+
+// ---------- quét trực tiếp ----------
+let stopCam = null, stopLoop = null;
+function closeCam() {
+  stopLoop?.(); stopCam?.();
+  stopLoop = stopCam = null;
+  $("cam").hidden = true;
+}
+$("btnCamClose").addEventListener("click", closeCam);
+
+// vị trí khung hướng dẫn trên màn hình -> toạ độ tỉ lệ trong khung hình video (object-fit: cover)
+function guideRegion() {
+  const v = $("video"), box = $("guideBox").getBoundingClientRect(), vr = v.getBoundingClientRect();
+  const k = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight);
+  const offX = (vr.width - v.videoWidth * k) / 2, offY = (vr.height - v.videoHeight * k) / 2;
+  const x = (box.left - vr.left - offX) / k / v.videoWidth, y = (box.top - vr.top - offY) / k / v.videoHeight;
+  const w = box.width / k / v.videoWidth, h = box.height / k / v.videoHeight;
+  const clamp = (n) => Math.min(1, Math.max(0, n));
+  return { x: clamp(x), y: clamp(y), w: Math.min(w, 1 - clamp(x)), h: Math.min(h, 1 - clamp(y)) };
+}
+
+$("btnLive").addEventListener("click", async () => {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    status("Trình duyệt không mở được camera (cần HTTPS). Dùng nút “Chụp / chọn ảnh”.", "err");
+    return;
+  }
+  $("cam").hidden = false;
+  $("guideBox").className = "box " + (kind === "cccd" ? "qr" : "mrz");
+  $("btnSnap").hidden = kind === "cccd";
+  $("camMsg").textContent = "Đang mở camera…";
+  try {
+    stopCam = await openCamera($("video"));
+  } catch (err) {
+    closeCam();
+    status("Không mở được camera: " + err.message + ". Dùng nút “Chụp / chọn ảnh”.", "err");
+    return;
+  }
+  if (kind === "cccd") {
+    $("camMsg").textContent = "Đưa mã QR vào khung, giữ yên ~10–15 cm";
+    stopLoop = liveQR($("video"), (raw) => {
+      const d = parseCCCD(raw);
+      closeCam();
+      applyResult(d ? { data: d } : { error: "Mã QR không phải CCCD." });
+    });
+  } else {
+    $("camMsg").textContent = "Đặt trang hộ chiếu vừa khung, dòng <<< nằm trong vạch vàng, rồi bấm chụp";
+  }
+});
+
+$("btnSnap").addEventListener("click", async () => {
+  const v = $("video");
+  if (!v.videoWidth) return;
+  const g = guideRegion();
+  const frame = toCanvas(v);
+  closeCam();
+  status("Đang đọc MRZ…");
+  const band = { x: g.x, y: g.y + g.h * 0.62, w: g.w, h: g.h * 0.38 };
+  const regions = [band, { x: g.x, y: g.y + g.h * 0.45, w: g.w, h: g.h * 0.55 }, g, { x: 0, y: 0, w: 1, h: 1 }];
+  try { applyResult(await scanMRZImage(frame, regions, (m) => status(m))); }
+  catch (err) { console.error(err); status("Lỗi OCR: " + err.message, "err"); }
+});
+
+// ---------- chữ ký ----------
+const padTenant = new SignaturePad($("padTenant"));
+let padLandlord = null;
+$("clrTenant").addEventListener("click", () => padTenant.clear());
+
+function loadLandlordSig() {
+  if (!padLandlord || !site) return;
+  padLandlord.clear();
+  const saved = localStorage.getItem(LANDLORD_SIG + site.id);
+  if (!saved) return;
+  const im = new Image();
+  im.onload = () => {
+    const c = padLandlord.c, k = Math.min(c.width / im.width, c.height / im.height) * 0.9;
+    padLandlord.ctx.drawImage(im, (c.width - im.width * k) / 2, (c.height - im.height * k) / 2, im.width * k, im.height * k);
+    padLandlord.empty = false;
+  };
+  im.src = saved;
+}
+function showLandlord() {
+  const on = $("useLandlord").checked;
+  $("landlordBox").hidden = !on;
+  if (on && !padLandlord) {
+    padLandlord = new SignaturePad($("padLandlord"));
+    $("padLandlord").addEventListener("pointerup", () => setTimeout(() => {
+      if (!site) return;
+      const t = padLandlord.trimmed();
+      try { t ? localStorage.setItem(LANDLORD_SIG + site.id, t.toDataURL("image/png")) : localStorage.removeItem(LANDLORD_SIG + site.id); } catch {}
+    }, 50));
+    loadLandlordSig();
+  }
+}
+$("useLandlord").addEventListener("change", showLandlord);
+$("clrLandlord").addEventListener("click", () => { padLandlord?.clear(); if (site) localStorage.removeItem(LANDLORD_SIG + site.id); });
+
+// ---------- cơ sở ----------
+function selectSite(id) {
+  if (site) saveSettings();
+  site = sites.find((x) => x.id === id) || sites[0];
+  if (!site) return;
+  $("site").value = site.id;
+  try { localStorage.setItem(LAST_SITE, site.id); } catch {}
+  loadSiteSettings();
+  showLandlord();
+  loadLandlordSig();
+  $("siteNote").hidden = site.ready;
+  $("btnMake").disabled = !site.ready;
+  $("results").innerHTML = ""; $("resultActions").hidden = true; $("btnAgain").hidden = true;
+  if (site.ready) { assetsP = loadAssets(site.id); assetsP.catch((e) => { $("siteNote").hidden = false; $("siteNote").textContent = e.message; }); }
+}
+$("site").addEventListener("change", () => selectSite($("site").value));
+async function initSites() {
+  try { sites = await loadSites(); } catch { sites = []; }
+  $("site").innerHTML = sites.map((x) => `<option value="${x.id}">${x.name}${x.ready ? "" : " (chưa có form)"}</option>`).join("");
+  selectSite(localStorage.getItem(LAST_SITE) || sites.find((x) => x.ready)?.id);
+}
+
+// ---------- tạo ảnh ----------
+function collect() {
+  const sd = $("sign_date").value;
+  const [y, m, d] = sd ? sd.split("-") : ["", "", ""];
+  return {
+    sign_day: d, sign_month: m, sign_year: y,
+    tenant_name: $("tenant_name").value.trim(),
+    tenant_dob: $("tenant_dob").value.trim(),
+    tenant_id: $("tenant_id").value.trim(),
+    tenant_address: $("tenant_address").value.replace(/\s+/g, " ").trim(),
+    tenant_phone: $("tenant_phone").value.trim(),
+    term_months: $("term_months").value.trim(),
+    term_from: vnDate($("term_from").value),
+    term_to: vnDate($("term_to").value),
+    rent: $("rent").value.trim(),
+    deposit: $("deposit").value.trim(),
+    pay_cycle: $("pay_cycle").value.trim(),
+    pay_before: $("pay_before").value.trim(),
+    tenant_sign: padTenant.trimmed(),
+    tenant_sign_name: $("tenant_name").value.trim(),
+    landlord_sign: $("useLandlord").checked && padLandlord ? padLandlord.trimmed() : null,
+  };
+}
+
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
+async function make() {
+  const data = collect();
+  const missing = [];
+  if (!data.tenant_name) missing.push("họ tên");
+  if (!data.tenant_id) missing.push("số giấy tờ");
+  if (!data.tenant_sign) missing.push("chữ ký bên thuê");
+  if (missing.length && !confirm(`Chưa có ${missing.join(", ")}. Vẫn tạo ảnh?`)) return;
+
+  const btn = $("btnMake");
+  btn.disabled = true;
+  $("results").innerHTML = "";
+  outputs.forEach((o) => URL.revokeObjectURL(o.url));
+  outputs = [];
+  try {
+    if (!site?.ready) throw new Error("Cơ sở này chưa có form");
+    await assetsP;
+    const opt = { mode: $("fillMode").value, style: $("handStyle").value, inkColor: $("inkColor").value };
+    const size = $("res").value.split("x").map(Number);
+    const seed0 = (Math.random() * 1e9) | 0;
+    const stamp = new Date();
+    for (let i = 0; i < pageCount(); i++) {
+      btn.textContent = `Đang tạo trang ${i + 1}/${pageCount()}…`;
+      await nextFrame();
+      const page = renderPage(i, data, opt);
+      const photo = makePhoto(page, { seed: seed0 + i * 7919, intensity: $("intensity").value / 100, bg: $("bg").value, size });
+      const blob = await toJpeg(photo, 0.87);
+      const name = `HopDong_${slug(site.name)}_${slug(data.tenant_name)}_${toISO(stamp).replace(/-/g, "")}_trang${i + 1}.jpg`;
+      const url = URL.createObjectURL(blob);
+      outputs.push({ blob, name, url });
+      const img = document.createElement("img");
+      img.src = url; img.alt = `Trang ${i + 1}`;
+      img.addEventListener("click", () => { $("viewerImg").src = url; $("viewer").hidden = false; });
+      $("results").append(img);
+    }
+    $("resultActions").hidden = false;
+    $("btnAgain").hidden = false;
+    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err) {
+    console.error(err);
+    alert("Lỗi tạo ảnh: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Tạo ảnh hợp đồng";
+  }
+}
+$("btnMake").addEventListener("click", make);
+$("btnAgain").addEventListener("click", make);
+$("viewer").addEventListener("click", () => ($("viewer").hidden = true));
+
+$("btnShare").addEventListener("click", async () => {
+  const files = outputs.map((o) => new File([o.blob], o.name, { type: "image/jpeg" }));
+  if (navigator.canShare?.({ files })) {
+    try { await navigator.share({ files, title: "Hợp đồng thuê căn hộ" }); } catch {}
+  } else {
+    alert("Máy này không hỗ trợ chia sẻ trực tiếp. Dùng “Tải về máy”.");
+  }
+});
+$("btnDownload").addEventListener("click", async () => {
+  for (const o of outputs) {
+    const a = document.createElement("a");
+    a.href = o.url; a.download = o.name;
+    document.body.append(a); a.click(); a.remove();
+    await new Promise((r) => setTimeout(r, 400));
+  }
+});
+
+// ---------- khởi động ----------
+loadSettings();
+if (!$("term_months").value) $("term_months").value = DEFAULT_MONTHS;
+setToday();
+initSites();
+$("intensityOut").textContent = $("intensity").value + "%";
+showLandlord();
+syncFillMode();
+let lastW = window.innerWidth;
+window.addEventListener("resize", () => {
+  // chỉ vẽ lại bảng ký khi xoay màn hình (bỏ qua lúc bàn phím / thanh địa chỉ đổi chiều cao)
+  if (window.innerWidth === lastW) return;
+  lastW = window.innerWidth;
+  padTenant.resize(); padLandlord?.resize();
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
