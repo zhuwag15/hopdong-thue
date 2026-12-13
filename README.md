@@ -33,7 +33,7 @@ Mở trang → menu trình duyệt → **Thêm vào màn hình chính** để d�
    - Mẹo: nếu quét trực tiếp khó lấy nét, dùng **Chụp / chọn ảnh**. Camera gốc lấy nét tốt hơn, nhất là trên iPhone.
 2. Nhập SĐT, số tháng (ngày kết thúc tự tính), tiền thuê, cọc… Các ô tiền, kỳ thanh toán, kiểu ảnh được nhớ cho lần sau.
 3. Khách ký vào ô. Nếu tick “Chèn chữ ký bên cho thuê”, chỉ cần ký 1 lần, chữ ký được lưu trên máy.
-4. **Tạo ảnh**: chọn kiểu điền (viết tay hoặc đánh máy), nét chữ tay (viết liền nghiêng hoặc chữ in tay), màu mực (xanh, đen), nền (bàn gỗ, bàn sáng, nền tối, hoặc ảnh phẳng không hiệu ứng), độ hiệu ứng và độ phân giải. Bấm **Chia sẻ** để gửi thẳng qua Zalo, hoặc **Tải về**. Mỗi lần bấm “Tạo lại” là một góc chụp khác.
+4. **Tạo ảnh**: chọn kiểu điền (viết tay hoặc đánh máy), nét chữ tay (viết liền nghiêng hoặc chữ in tay), màu mực (xanh, đen), nền (ngẫu nhiên mỗi lần, bàn gỗ, bàn sáng, mặt đá, khăn trải bàn, nền tối, hoặc ảnh phẳng), độ hiệu ứng và độ phân giải. Bấm **Chia sẻ** để gửi thẳng qua Zalo, hoặc **Tải về**. Mỗi lần xuất là một "buổi chụp" mới: mặt bàn, màu đèn, độ sáng, độ nhiễu thay đổi; trong cùng một lần, mỗi trang lại có góc nghiêng, khoảng cách, bóng tay, độ cong/nếp gấp giấy khác nhau.
 
 ## Thêm / sửa form cho từng cơ sở
 

@@ -1,6 +1,6 @@
 import { scanCCCDImage, scanMRZImage, openCamera, liveQR, parseCCCD, warmupOCR, toCanvas } from "./scanner.js";
 import { loadAssets, loadSites, renderPage, pageCount } from "./render.js";
-import { makePhoto, toJpeg } from "./photo.js";
+import { makePhoto, newSession, toJpeg } from "./photo.js";
 import { SignaturePad, trimCanvas } from "./signature.js";
 
 const $ = (id) => document.getElementById(id);
@@ -308,14 +308,14 @@ async function make() {
     await assetsP;
     const opt = { mode: $("fillMode").value, style: $("handStyle").value, inkColor: $("inkColor").value };
     const size = $("res").value.split("x").map(Number);
-    const seed0 = (Math.random() * 1e9) | 0;
+    const session = newSession($("bg").value); // mỗi lần xuất: mặt bàn, ánh sáng, máy ảnh khác nhau
     const stamp = new Date();
     for (let i = 0; i < pageCount(); i++) {
       btn.textContent = `Đang tạo trang ${i + 1}/${pageCount()}…`;
       await nextFrame();
       const page = renderPage(i, data, opt);
-      const photo = makePhoto(page, { seed: seed0 + i * 7919, intensity: $("intensity").value / 100, bg: $("bg").value, size });
-      const blob = await toJpeg(photo, 0.87);
+      const photo = makePhoto(page, { session, index: i, intensity: $("intensity").value / 100, bg: $("bg").value, size });
+      const blob = await toJpeg(photo, $("bg").value === "none" ? 0.9 : undefined);
       const name = `HopDong_${slug(site.name)}_${slug(data.tenant_name)}_${toISO(stamp).replace(/-/g, "")}_trang${i + 1}.jpg`;
       const url = URL.createObjectURL(blob);
       outputs.push({ blob, name, url });
