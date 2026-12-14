@@ -1,0 +1,182 @@
+{
+ "doc": "contract",
+ "pageWidthPt": 612.0,
+ "pageHeightPt": 792.0,
+ "pages": [
+  "assets/sites/lien-chieu/contract/page1.png",
+  "assets/sites/lien-chieu/contract/page2.png",
+  "assets/sites/lien-chieu/contract/page3.png",
+  "assets/sites/lien-chieu/contract/page4.png"
+ ],
+ "exportPages": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "fields": {
+  "sign_day": {
+   "type": "dots",
+   "page": 0,
+   "x0": 189.89999389648438,
+   "x1": 217.39999389648438,
+   "top": 137.54898071289062,
+   "bottom": 149.72598266601562,
+   "baseline": 147.3499755859375,
+   "size": 11.0
+  },
+  "sign_month": {
+   "type": "dots",
+   "page": 0,
+   "x0": 253.75,
+   "x1": 284.0,
+   "top": 137.54898071289062,
+   "bottom": 149.72598266601562,
+   "baseline": 147.3499755859375,
+   "size": 11.0
+  },
+  "sign_year": {
+   "type": "dots",
+   "page": 0,
+   "x0": 313.6499938964844,
+   "x1": 349.3999938964844,
+   "top": 137.54898071289062,
+   "bottom": 149.72598266601562,
+   "baseline": 147.3499755859375,
+   "size": 11.0
+  },
+  "term_months": {
+   "type": "dots",
+   "page": 0,
+   "x0": 345.14599609375,
+   "x1": 369.89599609375,
+   "top": 557.948974609375,
+   "bottom": 570.1259765625,
+   "baseline": 567.75,
+   "size": 11.0
+  },
+  "term_from": {
+   "type": "dots",
+   "page": 0,
+   "x0": 411.09600830078125,
+   "x1": 468.84600830078125,
+   "top": 557.948974609375,
+   "bottom": 570.1259765625,
+   "baseline": 567.75,
+   "size": 11.0
+  },
+  "term_to": {
+   "type": "dots",
+   "page": 0,
+   "x0": 489.89599609375,
+   "x1": 550.39599609375,
+   "top": 557.948974609375,
+   "bottom": 570.1259765625,
+   "baseline": 567.75,
+   "size": 11.0
+  },
+  "rent": {
+   "type": "dots",
+   "page": 1,
+   "x0": 193.3000030517578,
+   "x1": 275.79998779296875,
+   "top": 140.99899291992188,
+   "bottom": 153.17599487304688,
+   "baseline": 150.79998779296875,
+   "size": 11.0
+  },
+  "pay_cycle": {
+   "type": "dots",
+   "page": 1,
+   "x0": 243.7560272216797,
+   "x1": 282.25604248046875,
+   "top": 235.74899291992188,
+   "bottom": 247.92599487304688,
+   "baseline": 245.54998779296875,
+   "size": 11.0
+  },
+  "pay_before": {
+   "type": "dots",
+   "page": 1,
+   "x0": 404.8179626464844,
+   "x1": 457.0679626464844,
+   "top": 235.74899291992188,
+   "bottom": 247.92599487304688,
+   "baseline": 245.54998779296875,
+   "size": 11.0
+  },
+  "deposit": {
+   "type": "dots",
+   "page": 1,
+   "x0": 461.95001220703125,
+   "x1": 519.7000122070312,
+   "top": 321.8990173339844,
+   "bottom": 334.0760192871094,
+   "baseline": 331.70001220703125,
+   "size": 11.0
+  },
+  "tenant_name": {
+   "type": "line",
+   "page": 0,
+   "x0": 207.8470001220703,
+   "x1": 584.0,
+   "baseline": 319.6499938964844,
+   "size": 11.0
+  },
+  "tenant_dob": {
+   "type": "line",
+   "page": 0,
+   "x0": 207.8470001220703,
+   "x1": 584.0,
+   "baseline": 338.6000061035156,
+   "size": 11.0
+  },
+  "tenant_id": {
+   "type": "line",
+   "page": 0,
+   "x0": 207.8470001220703,
+   "x1": 584.0,
+   "baseline": 357.54998779296875,
+   "size": 11.0
+  },
+  "tenant_address": {
+   "type": "line",
+   "page": 0,
+   "x0": 207.8470001220703,
+   "x1": 584.0,
+   "baseline": 376.5,
+   "size": 11.0
+  },
+  "tenant_phone": {
+   "type": "line",
+   "page": 0,
+   "x0": 207.8470001220703,
+   "x1": 584.0,
+   "baseline": 395.45001220703125,
+   "size": 11.0
+  },
+  "tenant_sign": {
+   "type": "sign",
+   "page": 3,
+   "cx": 447.61000061035156,
+   "top": 420.2920227050781,
+   "bottom": 482.5,
+   "width": 170
+  },
+  "landlord_sign": {
+   "type": "sign",
+   "page": 3,
+   "cx": 174.76602172851562,
+   "top": 420.2920227050781,
+   "bottom": 482.5,
+   "width": 170
+  },
+  "tenant_sign_name": {
+   "type": "center",
+   "page": 3,
+   "cx": 447.61000061035156,
+   "baseline": 496.5,
+   "size": 12.0
+  }
+ }
+}

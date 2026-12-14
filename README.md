@@ -6,7 +6,7 @@ Hỗ trợ nhiều cơ sở, mỗi cơ sở có bộ giấy tờ riêng:
 |---|---|---|
 | Hòa Xuân | có | có |
 | Tôn Đản | chờ bổ sung | chờ bổ sung |
-| Liên Chiểu | chờ bổ sung | có |
+| Liên Chiểu | có | có |
 
 Thời hạn hợp đồng mặc định **24 tháng**. Ở bước xuất ảnh, tick chọn xuất Hợp đồng, CT01 hoặc cả hai. CT01 được điền: họ tên, ngày sinh, giới tính, 12 ô số định danh, SĐT, email, họ tên và số định danh chủ hộ (người thuê là chủ hộ), ngày ký ở cột chủ sở hữu và người kê khai, chữ ký và họ tên người kê khai. Chỉ xuất trang 1 của CT01 (các trang sau là chú thích).
 

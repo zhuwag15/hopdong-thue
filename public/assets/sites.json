@@ -21,7 +21,7 @@
   "id": "lien-chieu",
   "name": "Liên Chiểu",
   "docs": {
-   "contract": false,
+   "contract": true,
    "ct01": true
   },
   "ready": true

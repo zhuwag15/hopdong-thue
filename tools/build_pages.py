@@ -25,7 +25,7 @@ DOT_FIELDS = [
     ("term_months", r"hiệu lực trong\s*$"),
     ("term_from",   r"tháng từ\s*$"),
     ("term_to",     r"đến\s*$"),
-    ("rent",        r"tổng cộng là\s*$"),
+    ("rent",        r"(tổng cộng|Tiền thuê[^.:]*) là\s*$"),
     ("pay_cycle",   r"thanh toán\s*$"),
     ("pay_before",  r"Trước ngày\s*$"),
     ("deposit",     r"đặt cọc là\s*$"),
