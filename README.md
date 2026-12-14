@@ -1,6 +1,14 @@
 # Tool điền Hợp đồng thuê căn hộ
 
-Hỗ trợ nhiều cơ sở, mỗi cơ sở một form riêng: **Hòa Xuân** (đã có form), **Tôn Đản**, **Liên Chiểu** (chờ bổ sung form). Thời hạn hợp đồng mặc định **24 tháng**.
+Hỗ trợ nhiều cơ sở, mỗi cơ sở có bộ giấy tờ riêng:
+
+| Cơ sở | Hợp đồng thuê | Tờ khai CT01 (đăng ký tạm trú) |
+|---|---|---|
+| Hòa Xuân | có | có |
+| Tôn Đản | chờ bổ sung | chờ bổ sung |
+| Liên Chiểu | chờ bổ sung | có |
+
+Thời hạn hợp đồng mặc định **24 tháng**. Ở bước xuất ảnh, tick chọn xuất Hợp đồng, CT01 hoặc cả hai. CT01 được điền: họ tên, ngày sinh, giới tính, 12 ô số định danh, SĐT, email, họ tên và số định danh chủ hộ (người thuê là chủ hộ), ngày ký ở cột chủ sở hữu và người kê khai, chữ ký và họ tên người kê khai. Chỉ xuất trang 1 của CT01 (các trang sau là chú thích).
 
 Web app chạy trên điện thoại: quét CCCD/hộ chiếu → tự điền hợp đồng → khách ký trên màn hình → xuất 4 ảnh JPG giống chụp tờ giấy bằng điện thoại.
 
@@ -37,11 +45,11 @@ Mở trang → menu trình duyệt → **Thêm vào màn hình chính** để d�
 
 ## Thêm / sửa form cho từng cơ sở
 
-1. Đặt file Word vào `tools/forms/` đúng tên trong `tools/sites.json`:
-   - `tools/forms/hoa-xuan.docx`
-   - `tools/forms/ton-dan.docx`
-   - `tools/forms/lien-chieu.docx`
-   Muốn thêm cơ sở mới thì thêm một dòng vào `tools/sites.json`.
+1. Đặt file Word (.docx hoặc .doc) vào `tools/forms/` đúng tên trong `tools/sites.json`:
+   - Hợp đồng: `hoa-xuan.docx`, `ton-dan.docx`, `lien-chieu.docx`
+   - CT01: `hoa-xuan-ct01.docx`, `ton-dan-ct01.docx`, `lien-chieu-ct01.docx`
+   Muốn thêm cơ sở mới thì thêm một mục vào `tools/sites.json`.
+   Form CT01 phải để **trống** các ô của người khai (nếu file còn thông tin khách cũ thì xoá trước).
 2. Dựng lại:
    ```bash
    pip install pymupdf          # cần thêm libreoffice

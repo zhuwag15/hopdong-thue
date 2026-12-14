@@ -1,0 +1,205 @@
+{
+ "doc": "ct01",
+ "pageWidthPt": 595.303955078125,
+ "pageHeightPt": 841.8897705078125,
+ "pages": [
+  "assets/sites/lien-chieu/ct01/page1.png",
+  "assets/sites/lien-chieu/ct01/page2.png",
+  "assets/sites/lien-chieu/ct01/page3.png"
+ ],
+ "exportPages": [
+  0
+ ],
+ "fields": {
+  "ct_name": {
+   "type": "line",
+   "src": "tenant_name",
+   "page": 0,
+   "x0": 245.4499969482422,
+   "x1": 555.303955078125,
+   "baseline": 222.00079345703125,
+   "size": 13.0
+  },
+  "ct_dob": {
+   "type": "line",
+   "src": "tenant_dob",
+   "page": 0,
+   "x0": 212.51100158691406,
+   "x1": 289.04998779296875,
+   "baseline": 242.95074462890625,
+   "size": 13.0
+  },
+  "ct_gender": {
+   "type": "line",
+   "src": "tenant_gender",
+   "page": 0,
+   "x0": 356.79998779296875,
+   "x1": 446.79998779296875,
+   "baseline": 242.95074462890625,
+   "size": 13.0
+  },
+  "ct_owner_name": {
+   "type": "line",
+   "src": "tenant_name",
+   "page": 0,
+   "x0": 253.5,
+   "x1": 555.303955078125,
+   "baseline": 330.60076904296875,
+   "size": 13.0
+  },
+  "ct_phone": {
+   "type": "dots",
+   "src": "tenant_phone",
+   "page": 0,
+   "size": 13.0,
+   "x0": 208.25,
+   "x1": 365.1499938964844,
+   "top": 285.1587829589844,
+   "bottom": 298.4427795410156,
+   "baseline": 295.85076904296875
+  },
+  "ct_email": {
+   "type": "dots",
+   "src": "tenant_email",
+   "page": 0,
+   "size": 12.0,
+   "x0": 85.05000305175781,
+   "x1": 325.04998779296875,
+   "top": 299.1587829589844,
+   "bottom": 312.4427795410156,
+   "baseline": 309.85076904296875
+  },
+  "ct_id": {
+   "type": "boxes",
+   "src": "tenant_id",
+   "page": 0,
+   "size": 12,
+   "baseline": 270.4487548828125,
+   "cells": [
+    278.65,
+    300.75,
+    322.85,
+    344.9,
+    366.95,
+    389.0,
+    411.05,
+    433.1,
+    455.15,
+    477.2,
+    499.25,
+    521.35
+   ],
+   "cellW": 22.099999999999966,
+   "top": 251.80078125,
+   "bottom": 277.70074462890625
+  },
+  "ct_owner_id": {
+   "type": "boxes",
+   "src": "tenant_id",
+   "page": 0,
+   "size": 12,
+   "baseline": 379.4807568359375,
+   "cells": [
+    302.4,
+    323.0,
+    343.6,
+    364.2,
+    384.75,
+    405.3,
+    425.85,
+    446.45000000000005,
+    467.05,
+    487.55,
+    508.04999999999995,
+    528.5999999999999
+   ],
+   "cellW": 20.599999999999966,
+   "top": 360.4007568359375,
+   "bottom": 386.9007568359375
+  },
+  "ct_owner_sign_day": {
+   "type": "dots",
+   "src": "sign_day",
+   "page": 0,
+   "size": 11.0,
+   "x0": 199.75,
+   "x1": 214.25,
+   "top": 621.3587646484375,
+   "bottom": 634.6427612304688,
+   "baseline": 632.05078125
+  },
+  "ct_owner_sign_month": {
+   "type": "dots",
+   "src": "sign_month",
+   "page": 0,
+   "size": 11.0,
+   "x0": 238.6999969482422,
+   "x1": 249.6999969482422,
+   "top": 622.249755859375,
+   "bottom": 634.4267578125,
+   "baseline": 632.05078125
+  },
+  "ct_owner_sign_year": {
+   "type": "dots",
+   "src": "sign_year",
+   "page": 0,
+   "size": 11.0,
+   "x0": 169.64999389648438,
+   "x1": 197.64999389648438,
+   "top": 635.1587524414062,
+   "bottom": 648.4427490234375,
+   "baseline": 645.8507690429688
+  },
+  "ct_decl_sign_day": {
+   "type": "dots",
+   "src": "sign_day",
+   "page": 0,
+   "size": 11.0,
+   "x0": 426.45001220703125,
+   "x1": 437.45001220703125,
+   "top": 622.249755859375,
+   "bottom": 634.4267578125,
+   "baseline": 632.05078125
+  },
+  "ct_decl_sign_month": {
+   "type": "dots",
+   "src": "sign_month",
+   "page": 0,
+   "size": 11.0,
+   "x0": 461.8999938964844,
+   "x1": 470.1499938964844,
+   "top": 622.249755859375,
+   "bottom": 634.4267578125,
+   "baseline": 632.05078125
+  },
+  "ct_decl_sign_year": {
+   "type": "dots",
+   "src": "sign_year",
+   "page": 0,
+   "size": 11.0,
+   "x0": 396.3500061035156,
+   "x1": 424.3500061035156,
+   "top": 635.1587524414062,
+   "bottom": 648.4427490234375,
+   "baseline": 645.8507690429688
+  },
+  "ct_decl_sign": {
+   "type": "sign",
+   "src": "tenant_sign",
+   "page": 0,
+   "cx": 434.8494567871094,
+   "top": 667.0767822265625,
+   "bottom": 723.0767822265625,
+   "width": 120
+  },
+  "ct_decl_name": {
+   "type": "center",
+   "src": "tenant_name",
+   "page": 0,
+   "cx": 434.8494567871094,
+   "baseline": 741.0767822265625,
+   "size": 11,
+   "maxWidth": 125
+  }
+ }
+}

@@ -43,30 +43,31 @@ function loadImage(src) {
 let fontsP;
 const siteCache = new Map();
 
-/** Danh sách cơ sở: [{ id, name, ready }] */
+/** Danh sách cơ sở: [{ id, name, docs: { contract, ct01 }, ready }] */
 export async function loadSites() {
   const root = new URL("../", import.meta.url).href;
   return fetch(root + "assets/sites.json", { cache: "no-cache" }).then((r) => r.json());
 }
 
-/** Nạp form (ảnh trang + toạ độ ô) của một cơ sở và đặt làm form hiện tại */
-export async function loadAssets(siteId) {
+/** Nạp một loại giấy tờ (contract | ct01) của một cơ sở và đặt làm form hiện tại */
+export async function loadAssets(siteId, doc = "contract") {
   const root = new URL("../", import.meta.url).href;
+  const key = `${siteId}/${doc}`;
   fontsP ||= loadFonts();
-  if (!siteCache.has(siteId)) {
-    siteCache.set(siteId, (async () => {
-      const lay = await fetch(root + `assets/sites/${siteId}/layout.json`, { cache: "no-cache" }).then((r) => {
-        if (!r.ok) throw new Error("Chưa có form cho cơ sở này");
+  if (!siteCache.has(key)) {
+    siteCache.set(key, (async () => {
+      const lay = await fetch(root + `assets/sites/${key}/layout.json`, { cache: "no-cache" }).then((r) => {
+        if (!r.ok) throw new Error("Chưa có form này cho cơ sở đã chọn");
         return r.json();
       });
       const imgs = await Promise.all(lay.pages.map((p) => loadImage(root + p)));
       return { lay, imgs };
-    })().catch((e) => { siteCache.delete(siteId); throw e; }));
+    })().catch((e) => { siteCache.delete(key); throw e; }));
   }
-  const [{ lay, imgs }] = await Promise.all([siteCache.get(siteId), fontsP]);
+  const [{ lay, imgs }] = await Promise.all([siteCache.get(key), fontsP]);
   layout = lay;
   pages = imgs;
-  return { pageCount: pages.length, layout };
+  return { pageCount: pages.length, exportPages: lay.exportPages || pages.map((_, i) => i), layout };
 }
 
 function fitFont(ctx, text, family, sizePt, s, maxWidthPt, minPt = PT_MIN, weight = "400") {
@@ -117,9 +118,18 @@ function drawTyped(ctx, s, f, value) {
     } else ctx.fillText(value, f.x0 * s, f.baseline * s);
   } else if (f.type === "center") {
     ctx.textAlign = "center";
-    fitFont(ctx, value, TYPED.family, f.size, s, 200);
+    fitFont(ctx, value, TYPED.family, f.size, s, f.maxWidth || 200);
     ctx.fillText(value, f.cx * s, f.baseline * s);
+  } else if (f.type === "boxes") {
+    ctx.textAlign = "center";
+    ctx.font = `400 ${f.size * s}px "${TYPED.family}"`;
+    boxChars(value, f).forEach((ch, k) => ctx.fillText(ch, f.cells[k] * s, f.baseline * s));
   }
+}
+
+// mỗi ô một ký tự (số định danh 12 số)
+function boxChars(value, f) {
+  return [...value.replace(/\s+/g, "")].slice(0, f.cells.length);
 }
 
 // cỡ chữ tay (px) lớn nhất mà vẫn vừa maxW (px), không nhỏ hơn minK lần cỡ gốc
@@ -134,7 +144,8 @@ function drawHandField(ctx, s, f, value, opt) {
   const px = f.size * st.scale * s;
   const hopt = { style: opt.style, ink: opt.inkColor };
   if (f.type === "dots") {
-    const w = (f.x1 - f.x0) * s;
+    // ô ngày/tháng rất ngắn: cho chữ tràn ra một chút như viết tay thật
+    const w = Math.max(f.x1 - f.x0, value.length * f.size * 0.45) * s;
     const p = fitHand(ctx, value, px, w * 1.05, opt.style);
     // viết đè lên dãy chấm, chân chữ cao hơn chấm một chút
     drawHand(ctx, value, ((f.x0 + f.x1) / 2) * s + (Math.random() - 0.5) * 2 * s, (f.baseline - 1.6) * s, p, "center", hopt);
@@ -153,8 +164,12 @@ function drawHandField(ctx, s, f, value, opt) {
       drawHand(ctx, value, x, (f.baseline - 0.5) * s, p, "left", hopt);
     }
   } else if (f.type === "center") {
-    const p = fitHand(ctx, value, px, 190 * s, opt.style);
+    const p = fitHand(ctx, value, px, (f.maxWidth || 190) * s, opt.style);
     drawHand(ctx, value, f.cx * s, f.baseline * s, p, "center", hopt);
+  } else if (f.type === "boxes") {
+    const p = Math.min(px, f.cellW * 0.95 * s);
+    boxChars(value, f).forEach((ch, k) =>
+      drawHand(ctx, ch, (f.cells[k] + (Math.random() - 0.5) * f.cellW * 0.12) * s, (f.baseline + (Math.random() - 0.5) * 1.2) * s, p * (0.94 + Math.random() * 0.1), "center", hopt));
   }
 }
 
@@ -189,7 +204,7 @@ export function renderPage(i, data, opt = {}) {
   const s = c.width / layout.pageWidthPt;
   for (const [key, f] of Object.entries(layout.fields)) {
     if (f.page !== i) continue;
-    const v = data[key];
+    const v = data[f.src || key];
     if (!v) continue;
     if (f.type === "sign") drawSign(ctx, s, f, v);
     else drawText(ctx, s, f, String(v).trim(), opt);

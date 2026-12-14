@@ -49,6 +49,12 @@
       <label>Ngày sinh<input id="tenant_dob" placeholder="dd/mm/yyyy" inputmode="numeric"></label>
       <label>Điện thoại<input id="tenant_phone" type="tel" inputmode="tel"></label>
     </div>
+    <div class="row2">
+      <label>Giới tính
+        <select id="tenant_gender"><option value="">—</option><option>Nam</option><option>Nữ</option></select>
+      </label>
+      <label>Email <small>(không bắt buộc)</small><input id="tenant_email" type="email" inputmode="email" autocomplete="off"></label>
+    </div>
     <label>Số CCCD / Hộ chiếu<input id="tenant_id" autocomplete="off"></label>
     <label>Địa chỉ thường trú<textarea id="tenant_address" rows="2"></textarea></label>
   </section>
@@ -87,6 +93,10 @@
   <!-- 5. Xuất ảnh -->
   <section class="card">
     <h2><span class="n">5</span> Xuất ảnh</h2>
+    <div class="docs">
+      <label class="check"><input type="checkbox" id="doc_contract" data-keep checked> Hợp đồng thuê</label>
+      <label class="check"><input type="checkbox" id="doc_ct01" data-keep checked> Tờ khai CT01 (đăng ký tạm trú)</label>
+    </div>
     <div class="row3 eq">
       <label>Kiểu điền
         <select id="fillMode" data-keep><option value="hand">Viết tay</option><option value="typed">Đánh máy</option></select>
@@ -114,7 +124,7 @@
     <label>Độ phân giải
       <select id="res" data-keep><option value="2268x3024">7 MP (nhẹ, gửi Zalo)</option><option value="3024x4032">12 MP (như máy ảnh điện thoại)</option></select>
     </label>
-    <button id="btnMake" type="button" class="primary big">Tạo ảnh hợp đồng</button>
+    <button id="btnMake" type="button" class="primary big">Tạo ảnh</button>
     <div id="results" class="results"></div>
     <div id="resultActions" class="row2" hidden>
       <button id="btnShare" type="button" class="primary">Chia sẻ (Zalo…)</button>

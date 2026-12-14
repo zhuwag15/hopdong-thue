@@ -1,5 +1,5 @@
 import { scanCCCDImage, scanMRZImage, openCamera, liveQR, parseCCCD, warmupOCR, toCanvas } from "./scanner.js";
-import { loadAssets, loadSites, renderPage, pageCount } from "./render.js";
+import { loadAssets, loadSites, renderPage } from "./render.js";
 import { makePhoto, newSession, toJpeg } from "./photo.js";
 import { SignaturePad, trimCanvas } from "./signature.js";
 
@@ -65,7 +65,8 @@ function loadSiteSettings() {
 
 // ---------- form ----------
 function fillTenant(d) {
-  for (const k of ["tenant_name", "tenant_dob", "tenant_id", "tenant_address"]) {
+  if (d.gender) d.tenant_gender = /n[ữu]/i.test(d.gender) ? "Nữ" : "Nam";
+  for (const k of ["tenant_name", "tenant_dob", "tenant_id", "tenant_address", "tenant_gender"]) {
     if (d[k]) { $(k).value = d[k]; $(k).classList.add("filled"); }
   }
 }
@@ -98,7 +99,7 @@ $("intensity").addEventListener("input", () => ($("intensityOut").textContent = 
 
 $("btnReset").addEventListener("click", () => {
   if (!confirm("Xoá thông tin khách hiện tại?")) return;
-  ["tenant_name", "tenant_dob", "tenant_id", "tenant_address", "tenant_phone", "term_from", "term_to"].forEach((k) => { $(k).value = ""; $(k).classList.remove("filled"); });
+  ["tenant_name", "tenant_dob", "tenant_id", "tenant_address", "tenant_phone", "tenant_email", "tenant_gender", "term_from", "term_to"].forEach((k) => { $(k).value = ""; $(k).classList.remove("filled"); });
   $("term_months").value = DEFAULT_MONTHS;
   padTenant.clear();
   $("results").innerHTML = ""; $("resultActions").hidden = true; $("btnAgain").hidden = true;
@@ -242,6 +243,14 @@ function showLandlord() {
 $("useLandlord").addEventListener("change", showLandlord);
 $("clrLandlord").addEventListener("click", () => { padLandlord?.clear(); if (site) localStorage.removeItem(LANDLORD_SIG + site.id); });
 
+// ---------- giấy tờ cần xuất ----------
+function selectedDocs() {
+  return ["contract", "ct01"].filter((d) => $("doc_" + d).checked && site?.docs?.[d]);
+}
+["doc_contract", "doc_ct01"].forEach((id) => $(id).addEventListener("change", () => {
+  if (site?.ready) { assetsP = Promise.all(selectedDocs().map((d) => loadAssets(site.id, d))); assetsP.catch(() => {}); }
+}));
+
 // ---------- cơ sở ----------
 function selectSite(id) {
   if (site) saveSettings();
@@ -254,8 +263,13 @@ function selectSite(id) {
   loadLandlordSig();
   $("siteNote").hidden = site.ready;
   $("btnMake").disabled = !site.ready;
+  for (const doc of ["contract", "ct01"]) {
+    const has = !!site.docs?.[doc];
+    $("doc_" + doc).disabled = !has;
+    $("doc_" + doc).closest("label").classList.toggle("off", !has);
+  }
   $("results").innerHTML = ""; $("resultActions").hidden = true; $("btnAgain").hidden = true;
-  if (site.ready) { assetsP = loadAssets(site.id); assetsP.catch((e) => { $("siteNote").hidden = false; $("siteNote").textContent = e.message; }); }
+  if (site.ready) { assetsP = Promise.all(selectedDocs().map((d) => loadAssets(site.id, d))); assetsP.catch((e) => { $("siteNote").hidden = false; $("siteNote").textContent = e.message; }); }
 }
 $("site").addEventListener("change", () => selectSite($("site").value));
 async function initSites() {
@@ -275,6 +289,8 @@ function collect() {
     tenant_id: $("tenant_id").value.trim(),
     tenant_address: $("tenant_address").value.replace(/\s+/g, " ").trim(),
     tenant_phone: $("tenant_phone").value.trim(),
+    tenant_email: $("tenant_email").value.trim(),
+    tenant_gender: $("tenant_gender").value,
     term_months: $("term_months").value.trim(),
     term_from: vnDate($("term_from").value),
     term_to: vnDate($("term_to").value),
@@ -305,22 +321,32 @@ async function make() {
   outputs = [];
   try {
     if (!site?.ready) throw new Error("Cơ sở này chưa có form");
-    await assetsP;
+    const docs = selectedDocs();
+    if (!docs.length) throw new Error("Chọn ít nhất một loại giấy tờ để xuất");
     const opt = { mode: $("fillMode").value, style: $("handStyle").value, inkColor: $("inkColor").value };
     const size = $("res").value.split("x").map(Number);
     const session = newSession($("bg").value); // mỗi lần xuất: mặt bàn, ánh sáng, máy ảnh khác nhau
-    const stamp = new Date();
-    for (let i = 0; i < pageCount(); i++) {
-      btn.textContent = `Đang tạo trang ${i + 1}/${pageCount()}…`;
+    const stamp = toISO(new Date()).replace(/-/g, "");
+    // danh sách trang cần xuất của từng giấy tờ
+    const jobs = [];
+    for (const doc of docs) {
+      const { exportPages } = await loadAssets(site.id, doc);
+      exportPages.forEach((p, k) => jobs.push({ doc, p, k, n: exportPages.length }));
+    }
+    for (const [idx, job] of jobs.entries()) {
+      btn.textContent = `Đang tạo ảnh ${idx + 1}/${jobs.length}…`;
       await nextFrame();
-      const page = renderPage(i, data, opt);
-      const photo = makePhoto(page, { session, index: i, intensity: $("intensity").value / 100, bg: $("bg").value, size });
+      await loadAssets(site.id, job.doc);
+      const page = renderPage(job.p, data, opt);
+      const photo = makePhoto(page, { session, index: idx, intensity: $("intensity").value / 100, bg: $("bg").value, size });
       const blob = await toJpeg(photo, $("bg").value === "none" ? 0.9 : undefined);
-      const name = `HopDong_${slug(site.name)}_${slug(data.tenant_name)}_${toISO(stamp).replace(/-/g, "")}_trang${i + 1}.jpg`;
+      const prefix = job.doc === "ct01" ? "CT01" : "HopDong";
+      const suffix = job.n > 1 ? `_trang${job.k + 1}` : "";
+      const name = `${prefix}_${slug(site.name)}_${slug(data.tenant_name)}_${stamp}${suffix}.jpg`;
       const url = URL.createObjectURL(blob);
       outputs.push({ blob, name, url });
       const img = document.createElement("img");
-      img.src = url; img.alt = `Trang ${i + 1}`;
+      img.src = url; img.alt = name;
       img.addEventListener("click", () => { $("viewerImg").src = url; $("viewer").hidden = false; });
       $("results").append(img);
     }
@@ -332,7 +358,7 @@ async function make() {
     alert("Lỗi tạo ảnh: " + err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Tạo ảnh hợp đồng";
+    btn.textContent = "Tạo ảnh";
   }
 }
 $("btnMake").addEventListener("click", make);

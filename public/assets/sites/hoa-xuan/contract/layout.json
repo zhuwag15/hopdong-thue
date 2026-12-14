@@ -1,11 +1,18 @@
 {
+ "doc": "contract",
  "pageWidthPt": 612.0,
  "pageHeightPt": 792.0,
  "pages": [
-  "assets/sites/hoa-xuan/page1.png",
-  "assets/sites/hoa-xuan/page2.png",
-  "assets/sites/hoa-xuan/page3.png",
-  "assets/sites/hoa-xuan/page4.png"
+  "assets/sites/hoa-xuan/contract/page1.png",
+  "assets/sites/hoa-xuan/contract/page2.png",
+  "assets/sites/hoa-xuan/contract/page3.png",
+  "assets/sites/hoa-xuan/contract/page4.png"
+ ],
+ "exportPages": [
+  0,
+  1,
+  2,
+  3
  ],
  "fields": {
   "sign_day": {
