@@ -145,7 +145,9 @@
    "x0": 207.8470001220703,
    "x1": 584.0,
    "baseline": 376.5,
-   "size": 11.0
+   "size": 11.0,
+   "wrap": true,
+   "rowGap": 18.95001220703125
   },
   "tenant_phone": {
    "type": "line",

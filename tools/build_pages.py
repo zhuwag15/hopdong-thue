@@ -106,6 +106,12 @@ def detect_contract(pdf, f):
                           "baseline": chars[0]["origin"][1], "size": spans[0]["size"]}
                 break
 
+    # Địa chỉ dài được xuống 2 dòng, gói trong khoảng giữa dòng địa chỉ và dòng kế tiếp
+    if "tenant_address" in f:
+        nxt = f.get("tenant_phone")
+        gap = (nxt["baseline"] - f["tenant_address"]["baseline"]) if nxt else 19
+        f["tenant_address"].update({"wrap": True, "rowGap": gap})
+
     # Chữ ký: dòng có "BÊN CHO THUÊ ... BÊN THUÊ" ở trang cuối
     last = pdf[-1]
     sig_labels = [s for b in last.get_text("dict")["blocks"] for l in b.get("lines", [])

@@ -8,7 +8,7 @@ Hỗ trợ nhiều cơ sở, mỗi cơ sở có bộ giấy tờ riêng:
 | Tôn Đản | chờ bổ sung | chờ bổ sung |
 | Liên Chiểu | có | có |
 
-Thời hạn hợp đồng mặc định **24 tháng**. Ô số điện thoại luôn để trống trên mọi form. Email được tự tạo ngẫu nhiên từ họ tên + ngày sinh (bấm "Đổi" để tạo email khác, hoặc gõ đè email thật). Chữ dài được thu nhỏ cho vừa đúng ô, không xuống dòng, không đổi lề. Ở bước xuất ảnh, tick chọn xuất Hợp đồng, CT01 hoặc cả hai. CT01 được điền: họ tên, ngày sinh, giới tính, 12 ô số định danh, SĐT, email, họ tên và số định danh chủ hộ (người thuê là chủ hộ), ngày ký ở cột chủ sở hữu và người kê khai, chữ ký và họ tên người kê khai. Chỉ xuất trang 1 của CT01 (các trang sau là chú thích).
+Thời hạn hợp đồng mặc định **24 tháng**. Ô số điện thoại luôn để trống trên mọi form. Email được tự tạo ngẫu nhiên từ họ tên + ngày sinh (bấm "Đổi" để tạo email khác, hoặc gõ đè email thật). Chữ dài được thu nhỏ cho vừa đúng ô, không đổi lề; riêng địa chỉ thường trú trong hợp đồng được xuống 2 dòng khi quá dài. Form CT01 đã rút ngắn dãy chấm SĐT để email nằm cùng dòng với "6. Email:". Ở bước xuất ảnh, tick chọn xuất Hợp đồng, CT01 hoặc cả hai. CT01 được điền: họ tên, ngày sinh, giới tính, 12 ô số định danh, SĐT, email, họ tên và số định danh chủ hộ (người thuê là chủ hộ), ngày ký ở cột chủ sở hữu và người kê khai, chữ ký và họ tên người kê khai. Chỉ xuất trang 1 của CT01 (các trang sau là chú thích).
 
 Web app chạy trên điện thoại: quét CCCD/hộ chiếu → tự điền hợp đồng → chữ ký bên thuê tự sinh từ tên → xuất 4 ảnh JPG giống chụp tờ giấy bằng điện thoại.
 

@@ -82,7 +82,25 @@ function fitFont(ctx, text, family, sizePt, s, maxWidthPt, minPt = PT_MIN, weigh
 
 const TYPED = { family: "Tinos", color: "#141414" };
 
-// Quy tắc chung: không đổi lề, không đổi ô, không xuống dòng. Chữ dài thì thu nhỏ cho vừa ô.
+
+// chia câu thành 2 dòng gần bằng nhau (ngắt ở dấu phẩy hoặc khoảng trắng gần giữa nhất)
+function splitBalanced(text) {
+  const mid = text.length / 2;
+  let best = -1, bestScore = Infinity;
+  for (let i = 1; i < text.length - 1; i++) {
+    if (text[i] !== " ") continue;
+    const score = Math.abs(i - mid) - (text[i - 1] === "," ? 6 : 0);
+    if (score < bestScore) { bestScore = score; best = i; }
+  }
+  return best < 0 ? [text, ""] : [text.slice(0, best).trim(), text.slice(best + 1).trim()];
+}
+// toạ độ 2 dòng: dòng 1 nhích lên, dòng 2 nằm trong khoảng trống trước dòng kế tiếp
+function wrapLines(f) {
+  const gap = f.rowGap || 19;
+  return [f.baseline - gap * 0.2, f.baseline + gap * 0.3];
+}
+
+// Quy tắc chung: không đổi lề, không đổi ô, không xuống dòng (trừ ô có wrap: địa chỉ trong hợp đồng). Chữ dài thì thu nhỏ cho vừa ô.
 function drawTyped(ctx, s, f, value) {
   ctx.fillStyle = TYPED.color;
   ctx.textBaseline = "alphabetic";
@@ -97,8 +115,14 @@ function drawTyped(ctx, s, f, value) {
     ctx.fillText(value, cx * s, f.baseline * s);
   } else if (f.type === "line") {
     ctx.textAlign = "left";
-    fitFont(ctx, value, TYPED.family, f.size, s, f.x1 - f.x0);
-    ctx.fillText(value, f.x0 * s, f.baseline * s);
+    const pt = fitFont(ctx, value, TYPED.family, f.size, s, f.x1 - f.x0);
+    if (f.wrap && pt < f.size * 0.85) {
+      const lines = splitBalanced(value), ys = wrapLines(f);
+      const size = Math.min(f.size * 0.85, (f.rowGap || 19) * 0.5);
+      const p2 = Math.min(...lines.map((l) => fitFont(ctx, l, TYPED.family, size, s, f.x1 - f.x0)));
+      ctx.font = `400 ${p2 * s}px "${TYPED.family}"`;
+      lines.forEach((l, k) => ctx.fillText(l, f.x0 * s, ys[k] * s));
+    } else ctx.fillText(value, f.x0 * s, f.baseline * s);
   } else if (f.type === "center") {
     ctx.textAlign = "center";
     fitFont(ctx, value, TYPED.family, f.size, s, f.maxWidth || 200);
@@ -137,7 +161,12 @@ function drawHandField(ctx, s, f, value, opt) {
     const w = (f.x1 - f.x0 - 3) * s;
     const x = (f.x0 + 1 + Math.random() * 2) * s;
     const p = fitHand(ctx, value, px, w * 0.96, opt.style);
-    drawHand(ctx, value, x, (f.baseline - 0.5) * s, p, "left", { ...hopt, maxWidth: w });
+    if (f.wrap && p < px * 0.85) {
+      const lines = splitBalanced(value), ys = wrapLines(f);
+      const size = Math.min(px * 0.85, (f.rowGap || 19) * 0.62 * s);
+      const p2 = Math.min(...lines.map((l) => fitHand(ctx, l, size, w * 0.96, opt.style)));
+      lines.forEach((l, k) => drawHand(ctx, l, x + (k ? Math.random() * 2 * s : 0), (ys[k] - 0.5) * s, p2, "left", { ...hopt, maxWidth: w }));
+    } else drawHand(ctx, value, x, (f.baseline - 0.5) * s, p, "left", { ...hopt, maxWidth: w });
   } else if (f.type === "center") {
     const w = (f.maxWidth || 190) * s;
     const p = fitHand(ctx, value, px, w * 0.96, opt.style);
