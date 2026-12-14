@@ -64,6 +64,39 @@ function loadSiteSettings() {
   try { writeFields("[data-site]", JSON.parse(localStorage.getItem(SITE_STORE + site.id) || "{}"), false); } catch {}
 }
 
+// ---------- email tự tạo ----------
+// Ghép từ họ tên (không dấu) + ngày sinh theo một kiểu ngẫu nhiên, ví dụ
+// tranthimyduyen1508@gmail.com, duyen.tran95@gmail.com, myduyen150895@yahoo.com
+let emailAuto = true; // còn tự cập nhật cho tới khi người dùng tự gõ email
+function plain(s) {
+  return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D")
+    .toLowerCase().replace(/[^a-z\s]/g, " ").trim().split(/\s+/).filter(Boolean);
+}
+function makeEmail(name, dob) {
+  const w = plain(name);
+  if (!w.length) return "";
+  const r = (n) => Math.floor(Math.random() * n);
+  const pick = (a) => a[r(a.length)];
+  const [d = "", m = "", y = ""] = (dob.match(/\d+/g) || []);
+  const dd = d.padStart(2, "0"), mm = m.padStart(2, "0"), yyyy = y, yy = y.slice(-2);
+  const last = w[w.length - 1], first = w[0], mid = w.slice(1, -1);
+  const initials = w.slice(0, -1).map((x) => x[0]).join("");
+  const names = [w.join(""), last + first, first + last, last + "." + first, (mid.at(-1) || "") + last,
+    last + initials, initials + last, last + "_" + first, w.join(".")]
+    .filter((x) => x.length > 2 && !(first === last && /^(\w+)[._]?\1$/.test(x))); // tránh "nguyen_nguyen"
+  const nums = [dd + mm, yyyy, yy, dd + mm + yy, dd + mm + yyyy, mm + yy, dd + yy, ""].filter((x) => x !== undefined);
+  const dom = Math.random() < 0.82 ? "gmail.com" : pick(["yahoo.com", "icloud.com", "outlook.com", "hotmail.com"]);
+  return `${pick(names)}${pick(nums)}@${dom}`.replace(/\.{2,}/g, ".");
+}
+function refreshEmail(force = false) {
+  if (!force && !emailAuto) return;
+  $("tenant_email").value = makeEmail($("tenant_name").value, $("tenant_dob").value);
+  if (force) emailAuto = true;
+}
+$("tenant_email").addEventListener("input", () => (emailAuto = !$("tenant_email").value));
+$("btnEmail").addEventListener("click", () => refreshEmail(true));
+["tenant_name", "tenant_dob"].forEach((id) => $(id).addEventListener("change", () => refreshEmail()));
+
 // ---------- form ----------
 function fillTenant(d) {
   if (d.gender) d.tenant_gender = /n[ữu]/i.test(d.gender) ? "Nữ" : "Nam";
@@ -74,6 +107,7 @@ function fillTenant(d) {
   syncSignName(true);
   clearTimeout(signTimer);
   drawGeneratedSignature({ newSeed: true });
+  refreshEmail();
 }
 function setToday() {
   const t = toISO(new Date());
@@ -99,7 +133,7 @@ $("intensity").addEventListener("input", () => ($("intensityOut").textContent = 
 
 $("btnReset").addEventListener("click", () => {
   if (!confirm("Xoá thông tin khách hiện tại?")) return;
-  ["tenant_name", "tenant_dob", "tenant_id", "tenant_address", "tenant_phone", "tenant_email", "tenant_gender", "term_from", "term_to"].forEach((k) => { $(k).value = ""; $(k).classList.remove("filled"); });
+  ["tenant_name", "tenant_dob", "tenant_id", "tenant_address", "tenant_email", "tenant_gender", "term_from", "term_to"].forEach((k) => { $(k).value = ""; $(k).classList.remove("filled"); });
   $("term_months").value = DEFAULT_MONTHS;
   clearTimeout(signTimer);
   signNameTouched = false;
@@ -107,6 +141,7 @@ $("btnReset").addEventListener("click", () => {
   $("sign_name").value = "";
   signCanvas = null;
   drawSignPreview();
+  emailAuto = true;
   $("results").innerHTML = ""; $("resultActions").hidden = true; $("btnAgain").hidden = true;
   outputs = [];
   setToday(); status("");
@@ -350,7 +385,7 @@ function collect() {
     tenant_dob: $("tenant_dob").value.trim(),
     tenant_id: $("tenant_id").value.trim(),
     tenant_address: $("tenant_address").value.replace(/\s+/g, " ").trim(),
-    tenant_phone: $("tenant_phone").value.trim(),
+    tenant_phone: "", // số điện thoại để trống trên mọi form
     tenant_email: $("tenant_email").value.trim(),
     tenant_gender: $("tenant_gender").value,
     term_months: $("term_months").value.trim(),

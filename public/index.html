@@ -47,14 +47,13 @@
     <label>Họ và tên<input id="tenant_name" autocomplete="off"></label>
     <div class="row2">
       <label>Ngày sinh<input id="tenant_dob" placeholder="dd/mm/yyyy" inputmode="numeric"></label>
-      <label>Điện thoại<input id="tenant_phone" type="tel" inputmode="tel"></label>
-    </div>
-    <div class="row2">
       <label>Giới tính
         <select id="tenant_gender"><option value="">—</option><option>Nam</option><option>Nữ</option></select>
       </label>
-      <label>Email <small>(không bắt buộc)</small><input id="tenant_email" type="email" inputmode="email" autocomplete="off"></label>
     </div>
+    <label>Email <small>(tự tạo theo tên + ngày sinh, sửa được)</small>
+      <div class="inline"><input id="tenant_email" type="email" inputmode="email" autocomplete="off"><button type="button" id="btnEmail" class="small" title="Tạo email khác">Đổi</button></div>
+    </label>
     <label>Số CCCD / Hộ chiếu<input id="tenant_id" autocomplete="off"></label>
     <label>Địa chỉ thường trú<textarea id="tenant_address" rows="2"></textarea></label>
   </section>

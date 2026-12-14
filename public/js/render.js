@@ -3,7 +3,7 @@ import { drawHand, measureHand, HAND_STYLES } from "./handwriting.js";
 // Vẽ dữ liệu lên các trang hợp đồng (ảnh nền được tạo từ file Word bằng tools/build_pages.py)
 
 let layout, pages;
-const PT_MIN = 7;
+const PT_MIN = 4;
 
 const FONTS = [
   ["Tinos", "400", ["latin", "latin-ext", "vietnamese"]],
@@ -80,19 +80,9 @@ function fitFont(ctx, text, family, sizePt, s, maxWidthPt, minPt = PT_MIN, weigh
   return minPt;
 }
 
-function splitTwo(ctx, text, maxPx) {
-  const words = text.split(" ");
-  let line1 = "";
-  for (let i = 0; i < words.length; i++) {
-    const t = (line1 ? line1 + " " : "") + words[i];
-    if (ctx.measureText(t).width > maxPx && line1) return [line1, words.slice(i).join(" ")];
-    line1 = t;
-  }
-  return [line1, ""];
-}
-
 const TYPED = { family: "Tinos", color: "#141414" };
 
+// Quy tắc chung: không đổi lề, không đổi ô, không xuống dòng. Chữ dài thì thu nhỏ cho vừa ô.
 function drawTyped(ctx, s, f, value) {
   ctx.fillStyle = TYPED.color;
   ctx.textBaseline = "alphabetic";
@@ -102,28 +92,23 @@ function drawTyped(ctx, s, f, value) {
     ctx.fillStyle = "#fff";
     ctx.fillRect((f.x0 - 0.5) * s, (f.top + 0.5) * s, (w + 1) * s, (f.bottom - f.top - 0.5) * s);
     ctx.fillStyle = TYPED.color;
-    fitFont(ctx, value, TYPED.family, f.size, s, w + 2);
+    fitFont(ctx, value, TYPED.family, f.size, s, w);
     ctx.textAlign = "center";
     ctx.fillText(value, cx * s, f.baseline * s);
   } else if (f.type === "line") {
-    const w = f.x1 - f.x0;
     ctx.textAlign = "left";
-    fitFont(ctx, value, TYPED.family, f.size, s, w, 8);
-    if (ctx.measureText(value).width > w * s) {
-      const small = Math.max(7, f.size * 0.72);
-      ctx.font = `400 ${small * s}px "${TYPED.family}"`;
-      const [a, b] = splitTwo(ctx, value, w * s);
-      ctx.fillText(a, f.x0 * s, (f.baseline - small * 0.55) * s);
-      ctx.fillText(b, f.x0 * s, (f.baseline + small * 0.5) * s);
-    } else ctx.fillText(value, f.x0 * s, f.baseline * s);
+    fitFont(ctx, value, TYPED.family, f.size, s, f.x1 - f.x0);
+    ctx.fillText(value, f.x0 * s, f.baseline * s);
   } else if (f.type === "center") {
     ctx.textAlign = "center";
     fitFont(ctx, value, TYPED.family, f.size, s, f.maxWidth || 200);
     ctx.fillText(value, f.cx * s, f.baseline * s);
   } else if (f.type === "boxes") {
     ctx.textAlign = "center";
-    ctx.font = `400 ${f.size * s}px "${TYPED.family}"`;
-    boxChars(value, f).forEach((ch, k) => ctx.fillText(ch, f.cells[k] * s, f.baseline * s));
+    boxChars(value, f).forEach((ch, k) => {
+      fitFont(ctx, ch, TYPED.family, f.size, s, f.cellW * 0.8);
+      ctx.fillText(ch, f.cells[k] * s, f.baseline * s);
+    });
   }
 }
 
@@ -133,9 +118,9 @@ function boxChars(value, f) {
 }
 
 // cỡ chữ tay (px) lớn nhất mà vẫn vừa maxW (px), không nhỏ hơn minK lần cỡ gốc
-function fitHand(ctx, text, px, maxW, style, minK = 0.62) {
+function fitHand(ctx, text, px, maxW, style) {
   let p = px;
-  while (p > px * minK && measureHand(ctx, text, p, style) > maxW) p *= 0.96;
+  while (p > px * 0.2 && measureHand(ctx, text, p, style) > maxW) p *= 0.96;
   return p;
 }
 
@@ -144,32 +129,25 @@ function drawHandField(ctx, s, f, value, opt) {
   const px = f.size * st.scale * s;
   const hopt = { style: opt.style, ink: opt.inkColor };
   if (f.type === "dots") {
-    // ô ngày/tháng rất ngắn: cho chữ tràn ra một chút như viết tay thật
-    const w = Math.max(f.x1 - f.x0, value.length * f.size * 0.45) * s;
-    const p = fitHand(ctx, value, px, w * 1.05, opt.style);
-    // viết đè lên dãy chấm, chân chữ cao hơn chấm một chút
-    drawHand(ctx, value, ((f.x0 + f.x1) / 2) * s + (Math.random() - 0.5) * 2 * s, (f.baseline - 1.6) * s, p, "center", hopt);
+    // viết trong đúng khoảng dãy chấm, chân chữ cao hơn chấm một chút
+    const w = (f.x1 - f.x0) * s;
+    const p = fitHand(ctx, value, px, w * 0.94, opt.style);
+    drawHand(ctx, value, ((f.x0 + f.x1) / 2) * s, (f.baseline - 1.6) * s, p, "center", { ...hopt, maxWidth: w });
   } else if (f.type === "line") {
-    const w = (f.x1 - f.x0 - 4) * s;
-    const x = (f.x0 + 2 + Math.random() * 3) * s;
-    const p = fitHand(ctx, value, px, w, opt.style, 0.72);
-    if (measureHand(ctx, value, p, opt.style) > w) {
-      // quá dài: viết 2 dòng nhỏ
-      const p2 = px * 0.6;
-      ctx.font = `${st.weight} ${p2}px "${st.family}"`;
-      const [a, b] = splitTwo(ctx, value, w * 0.97);
-      drawHand(ctx, a, x, (f.baseline - f.size * 0.42) * s, p2, "left", hopt);
-      drawHand(ctx, b, x, (f.baseline + f.size * 0.5) * s, p2, "left", hopt);
-    } else {
-      drawHand(ctx, value, x, (f.baseline - 0.5) * s, p, "left", hopt);
-    }
+    const w = (f.x1 - f.x0 - 3) * s;
+    const x = (f.x0 + 1 + Math.random() * 2) * s;
+    const p = fitHand(ctx, value, px, w * 0.96, opt.style);
+    drawHand(ctx, value, x, (f.baseline - 0.5) * s, p, "left", { ...hopt, maxWidth: w });
   } else if (f.type === "center") {
-    const p = fitHand(ctx, value, px, (f.maxWidth || 190) * s, opt.style);
-    drawHand(ctx, value, f.cx * s, f.baseline * s, p, "center", hopt);
+    const w = (f.maxWidth || 190) * s;
+    const p = fitHand(ctx, value, px, w * 0.96, opt.style);
+    drawHand(ctx, value, f.cx * s, f.baseline * s, p, "center", { ...hopt, maxWidth: w });
   } else if (f.type === "boxes") {
-    const p = Math.min(px, f.cellW * 0.95 * s);
-    boxChars(value, f).forEach((ch, k) =>
-      drawHand(ctx, ch, (f.cells[k] + (Math.random() - 0.5) * f.cellW * 0.12) * s, (f.baseline + (Math.random() - 0.5) * 1.2) * s, p * (0.94 + Math.random() * 0.1), "center", hopt));
+    const w = f.cellW * 0.82 * s;
+    boxChars(value, f).forEach((ch, k) => {
+      const p = fitHand(ctx, ch, Math.min(px, f.cellW * 0.95 * s), w, opt.style) * (0.94 + Math.random() * 0.06);
+      drawHand(ctx, ch, (f.cells[k] + (Math.random() - 0.5) * f.cellW * 0.08) * s, (f.baseline + (Math.random() - 0.5) * 1.2) * s, p, "center", { ...hopt, maxWidth: w });
+    });
   }
 }
 

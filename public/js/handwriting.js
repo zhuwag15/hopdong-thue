@@ -68,7 +68,7 @@ export function measureHand(ctx, text, px, styleKey) {
 
 /**
  * Viết `text` lên ctx. x, baseline tính bằng px; align: left | center.
- * opt: { style: cursive|print, ink: blue|black }
+ * opt: { style: cursive|print, ink: blue|black, maxWidth (px, tuỳ chọn) }
  */
 export function drawHand(ctx, text, x, baseline, px, align = "left", opt = {}) {
   text = String(text).trim();
@@ -108,14 +108,17 @@ export function drawHand(ctx, text, x, baseline, px, align = "left", opt = {}) {
   c.fillRect(-128, -128, layer.width + 256, layer.height + 256);
   c.restore();
 
-  const left = align === "center" ? x - width / 2 : x;
+  // không bao giờ vượt quá bề rộng ô: nếu nét tay ngẫu nhiên làm chữ dài ra thì thu nhỏ cả cụm
+  const k = opt.maxWidth ? Math.min(1, opt.maxWidth / width) : 1;
+  const left = align === "center" ? x - (width * k) / 2 : x;
   ctx.save();
-  // cả dòng hơi dốc lên/xuống
-  const slope = rnd(-1.4, 0.8) * (Math.PI / 180);
+  // cả dòng hơi dốc lên/xuống (dòng dài dốc ít hơn để không chạm dòng khác)
+  const slope = rnd(-1.4, 0.8) * Math.min(1, 300 / Math.max(width * k, 1)) * (Math.PI / 180);
   ctx.translate(left, baseline);
   ctx.rotate(slope);
+  ctx.scale(k, k);
   ctx.globalCompositeOperation = "multiply";
   ctx.drawImage(layer, -pad, -base);
   ctx.restore();
-  return width;
+  return width * k;
 }
