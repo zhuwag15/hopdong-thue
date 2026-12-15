@@ -1,4 +1,4 @@
-// Sinh chữ ký từ tên khách (tên lót + tên): bỏ dấu, viết liền, nét run như ký nhanh tay.
+// Sinh chữ ký từ tên khách (tên lót + tên): bỏ dấu, chữ thường, viết liền, nét run như ký nhanh tay.
 // Mỗi lần gọi với seed khác nhau sẽ ra một chữ ký khác; cùng seed + cùng tên thì giống nhau.
 import { trimCanvas } from "./signature.js";
 
@@ -56,9 +56,9 @@ export function asciiName(s) {
     .normalize("NFC");
 }
 
-/** Lấy phần tên dùng để ký: bỏ họ, giữ tên lót + tên, bỏ dấu. "Nguyễn Văn Hùng" → "Van Hung" */
+/** Lấy phần tên dùng để ký: bỏ họ, giữ tên lót + tên, bỏ dấu, chữ thường. "Nguyễn Văn Hùng" → "van hung" */
 export function signatureName(fullName) {
-  const w = asciiName(fullName).trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
+  const w = asciiName(fullName).toLowerCase().trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
   if (!w.length) return "";
   if (w.length === 1) return w[0];
   if (w.length === 2) return w[1];
@@ -395,7 +395,8 @@ function specklePattern(ctx) {
  * Trả về canvas nền trong suốt đã cắt sát nét ký, hoặc null nếu tên rỗng.
  */
 export function generateSignature(name, opts = {}) {
-  const text = asciiName(String(name || "").trim()).replace(/[^A-Za-z]+/g, "");
+  // chữ thường, viết liền: "Van Hung" -> "vanhung"
+  const text = asciiName(String(name || "").trim()).replace(/[^A-Za-z]+/g, "").toLowerCase();
   if (!text) return null;
 
   const seed = (opts.seed ?? Math.floor(Math.random() * 0x7fffffff)) >>> 0;
