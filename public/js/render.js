@@ -110,7 +110,7 @@ function drawTyped(ctx, s, f, value) {
     ctx.fillStyle = "#fff";
     ctx.fillRect((f.x0 - 0.5) * s, (f.top + 0.5) * s, (w + 1) * s, (f.bottom - f.top - 0.5) * s);
     ctx.fillStyle = TYPED.color;
-    fitFont(ctx, value, TYPED.family, f.size, s, w);
+    fitFont(ctx, value, TYPED.family, f.size, s, w, f.minK ? f.size * f.minK : undefined);
     ctx.textAlign = "center";
     ctx.fillText(value, cx * s, f.baseline * s);
   } else if (f.type === "line") {
@@ -155,8 +155,9 @@ function drawHandField(ctx, s, f, value, opt) {
   if (f.type === "dots") {
     // viết trong đúng khoảng dãy chấm, chân chữ cao hơn chấm một chút
     const w = (f.x1 - f.x0) * s;
-    const p = fitHand(ctx, value, px, w * 0.94, opt.style);
-    drawHand(ctx, value, ((f.x0 + f.x1) / 2) * s, (f.baseline - 1.6) * s, p, "center", { ...hopt, maxWidth: w });
+    // ô ngày/tháng/năm rất ngắn (minK): giữ chữ đủ to để đọc, cho tràn nhẹ ra ngoài dãy chấm
+    const p = Math.max(fitHand(ctx, value, px, w * 0.94, opt.style), px * (f.minK || 0));
+    drawHand(ctx, value, ((f.x0 + f.x1) / 2) * s, (f.baseline - 1.6) * s, p, "center", { ...hopt, maxWidth: f.minK ? undefined : w });
   } else if (f.type === "line") {
     const w = (f.x1 - f.x0 - 3) * s;
     const x = (f.x0 + 1 + Math.random() * 2) * s;

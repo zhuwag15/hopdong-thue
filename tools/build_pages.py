@@ -258,10 +258,20 @@ def detect_ct01(pdf, f):
             need.append(f"ct_{tag}_date"); continue
         for grp, src in ((1, "sign_day"), (2, "sign_month")):
             a, z = chars[m.start(grp)], chars[m.end(grp) - 1]
-            f[f"ct_{tag}_{src}"] = {"type": "dots", "src": src, "page": 0, "size": size - 1,
+            f[f"ct_{tag}_{src}"] = {"type": "dots", "src": src, "page": 0, "size": size, "minK": 0.72,
                                     "x0": a["bbox"][0], "x1": z["bbox"][2], "top": a["bbox"][1],
                                     "bottom": a["bbox"][3], "baseline": a["origin"][1]}
         x0, y0 = chars[0]["bbox"][0], chars[0]["origin"][1]
+        # năm nằm cùng dòng (form đã chỉnh cho không xuống dòng)
+        my = re.search(r"năm([\.…]+)", text)
+        if my:
+            a, z = chars[my.start(1)], chars[my.end(1) - 1]
+            # năm cuối dòng: còn khoảng trống tới mép ô nên cho rộng thêm
+            f[f"ct_{tag}_sign_year"] = {"type": "dots", "src": "sign_year", "page": 0, "size": size, "minK": 0.72,
+                                        "x0": a["bbox"][0], "x1": z["bbox"][2] + 8, "top": a["bbox"][1],
+                                        "bottom": a["bbox"][3], "baseline": a["origin"][1]}
+            continue
+        # năm bị đẩy xuống dòng dưới ("m.....")
         for c2, t2, s2 in all_lines:
             if abs(c2[0]["bbox"][0] - x0) < 3 and 8 < c2[0]["origin"][1] - y0 < 20 and t2.startswith("m"):
                 runs = dot_runs(c2, t2, 1)
