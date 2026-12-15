@@ -81,12 +81,11 @@
   <!-- 4. Chữ ký -->
   <section class="card">
     <h2><span class="n">4</span> Chữ ký</h2>
-    <div class="sighead"><b>Bên thuê ký</b><button type="button" class="ghost small" id="clrTenant">Xoá</button></div>
-    <canvas id="padTenant" class="pad"></canvas>
+    <div class="sighead"><b>Bên thuê ký</b><small>(tự sinh từ tên)</small></div>
+    <canvas id="sigPreview" class="pad preview"></canvas>
     <div class="siggen">
-      <label class="check"><input type="checkbox" id="autoSign" data-keep> Tự vẽ chữ ký từ tên khách</label>
       <div class="row2">
-        <label>Tên ký <small>(tên lót + tên)</small><input id="sign_name" autocomplete="off" placeholder="Văn Hùng"></label>
+        <label>Tên ký <small>(tên lót + tên, không dấu)</small><input id="sign_name" autocomplete="off" placeholder="Van Hung"></label>
         <label>Kiểu chữ ký
           <select id="sign_style" data-keep>
             <option value="random">Ngẫu nhiên</option>
@@ -97,8 +96,8 @@
           </select>
         </label>
       </div>
-      <button type="button" id="btnGenSign" class="ghost">Vẽ chữ ký từ tên</button>
-      <p class="hint" id="signHint">Bấm lại nút để đổi chữ ký khác. Ký tay đè lên cũng được.</p>
+      <button type="button" id="btnGenSign" class="ghost">Đổi chữ ký khác</button>
+      <p class="hint" id="signHint">Chữ ký tự vẽ theo tên khách (không dấu, viết liền). Bấm “Đổi chữ ký khác” để ra nét mới.</p>
     </div>
     <label class="check"><input type="checkbox" id="useLandlord" data-site> Chèn chữ ký bên cho thuê</label>
     <div id="landlordBox" hidden>

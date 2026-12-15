@@ -38,6 +38,7 @@ button:disabled{opacity:.5}
 .sighead{display:flex;align-items:center;gap:8px;margin-top:6px}
 .sighead b{font-size:14px}.sighead button{margin-left:auto}
 .pad{display:block;width:100%;height:170px;margin-top:6px;background:repeating-linear-gradient(transparent 0 129px,#c8ced8 129px 130px,transparent 130px) #fafbfc;border:1px dashed var(--line);border-radius:10px;touch-action:none}
+.pad.preview{background:#fafbfc;border-style:solid;touch-action:auto}
 .results{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .results img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#ddd;cursor:zoom-in}
 .foot{text-align:center;font-size:12px;color:var(--mute)}

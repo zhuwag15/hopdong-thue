@@ -1,7 +1,7 @@
 import { scanCCCDImage, scanMRZImage, openCamera, liveQR, parseCCCD, warmupOCR, toCanvas } from "./scanner.js";
 import { loadAssets, loadSites, renderPage } from "./render.js";
 import { makePhoto, newSession, toJpeg } from "./photo.js";
-import { SignaturePad, trimCanvas } from "./signature.js";
+import { SignaturePad } from "./signature.js";
 import { generateSignature, signatureName, ensureSignatureFonts } from "./signature-gen.js";
 
 const $ = (id) => document.getElementById(id);
@@ -72,10 +72,8 @@ function fillTenant(d) {
   }
   signNameTouched = false;
   syncSignName(true);
-  if ($("autoSign").checked && currentSignName()) {
-    clearTimeout(signTimer);
-    drawGeneratedSignature({ newSeed: true });
-  }
+  clearTimeout(signTimer);
+  drawGeneratedSignature({ newSeed: true });
 }
 function setToday() {
   const t = toISO(new Date());
@@ -94,14 +92,9 @@ document.querySelectorAll("[data-keep],[data-site]").forEach((el) => el.addEvent
 document.querySelectorAll("input,textarea").forEach((el) => el.addEventListener("input", () => el.classList.remove("filled")));
 function syncFillMode() {
   document.querySelectorAll(".handOnly").forEach((el) => (el.style.visibility = $("fillMode").value === "hand" ? "" : "hidden"));
-  padTenantColor();
-}
-function padTenantColor() {
-  // chữ ký cùng màu mực với phần viết tay
-  if (typeof padTenant !== "undefined") padTenant.color = $("inkColor").value === "black" ? "#1c1c22" : "#16307a";
 }
 $("fillMode").addEventListener("change", syncFillMode);
-$("inkColor").addEventListener("change", padTenantColor);
+$("inkColor").addEventListener("change", () => { if (currentSignName()) drawGeneratedSignature({ newSeed: false }); });
 $("intensity").addEventListener("input", () => ($("intensityOut").textContent = $("intensity").value + "%"));
 
 $("btnReset").addEventListener("click", () => {
@@ -110,10 +103,10 @@ $("btnReset").addEventListener("click", () => {
   $("term_months").value = DEFAULT_MONTHS;
   clearTimeout(signTimer);
   signNameTouched = false;
-  signIsGenerated = false;
   signSeed = 0;
   $("sign_name").value = "";
-  padTenant.clear();
+  signCanvas = null;
+  drawSignPreview();
   $("results").innerHTML = ""; $("resultActions").hidden = true; $("btnAgain").hidden = true;
   outputs = [];
   setToday(); status("");
@@ -221,14 +214,30 @@ $("btnSnap").addEventListener("click", async () => {
   catch (err) { console.error(err); status("Lỗi OCR: " + err.message, "err"); }
 });
 
-// ---------- chữ ký ----------
-const padTenant = new SignaturePad($("padTenant"));
+// ---------- chữ ký bên thuê: tự sinh từ tên, không ký tay ----------
+let signCanvas = null; // canvas chữ ký đã cắt sát nét (dùng để đưa vào giấy tờ)
 let padLandlord = null;
-$("clrTenant").addEventListener("click", () => { padTenant.clear(); signIsGenerated = false; });
+const sigPreview = $("sigPreview");
 
-// ---------- chữ ký tự vẽ từ tên (tên lót + tên) ----------
+function drawSignPreview() {
+  const c = sigPreview;
+  if (!c) return;
+  const r = c.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const W = Math.max(1, Math.round((r.width || 300) * dpr));
+  const H = Math.max(1, Math.round((r.height || 150) * dpr));
+  if (c.width !== W) c.width = W;
+  if (c.height !== H) c.height = H;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, W, H);
+  if (!signCanvas) return;
+  const k = Math.min((W * 0.93) / signCanvas.width, (H * 0.82) / signCanvas.height);
+  const w = signCanvas.width * k, h = signCanvas.height * k;
+  ctx.drawImage(signCanvas, (W - w) / 2, (H - h) / 2, w, h);
+}
+
+// ---------- chữ ký tự vẽ từ tên (tên lót + tên, bỏ dấu, viết liền) ----------
 let signSeed = 0;
-let signIsGenerated = false;
 let signNameTouched = false;
 let signTimer = 0;
 
@@ -242,48 +251,29 @@ function syncSignName(force = false) {
 }
 async function drawGeneratedSignature({ newSeed = true } = {}) {
   const name = currentSignName();
-  if (!name) return false;
+  if (!name) { signCanvas = null; drawSignPreview(); return false; }
   await ensureSignatureFonts();
   if (newSeed || !signSeed) signSeed = Math.floor(Math.random() * 0x7fffffff) || 1;
   const c = generateSignature(name, { style: $("sign_style").value, inkColor: $("inkColor").value, seed: signSeed });
   if (!c) return false;
-  padTenant.setCanvas(c);
-  signIsGenerated = true;
+  signCanvas = c;
+  drawSignPreview();
   return true;
 }
 function scheduleAutoSign() {
   clearTimeout(signTimer);
-  if (!$("autoSign").checked) return;
-  if (!currentSignName()) {
-    if (signIsGenerated) { padTenant.clear(); signIsGenerated = false; }
-    return;
-  }
+  if (!currentSignName()) { signCanvas = null; drawSignPreview(); return; }
   signTimer = setTimeout(() => drawGeneratedSignature({ newSeed: true }), 350);
 }
 
 $("tenant_name").addEventListener("input", () => { syncSignName(); scheduleAutoSign(); });
 $("sign_name").addEventListener("input", () => { signNameTouched = true; scheduleAutoSign(); });
-$("autoSign").addEventListener("change", () => {
-  if ($("autoSign").checked) { syncSignName(); scheduleAutoSign(); }
-});
 $("sign_style").addEventListener("change", () => {
-  if ($("autoSign").checked || signIsGenerated) drawGeneratedSignature({ newSeed: true });
-});
-$("inkColor").addEventListener("change", () => {
-  if ($("autoSign").checked || signIsGenerated) drawGeneratedSignature({ newSeed: false });
+  if (currentSignName()) drawGeneratedSignature({ newSeed: true });
 });
 $("btnGenSign").addEventListener("click", async () => {
   if (!currentSignName()) { alert("Chưa có tên để ký. Nhập họ tên khách ở mục 2, hoặc điền ô “Tên ký”."); return; }
   await drawGeneratedSignature({ newSeed: true });
-});
-// khách ký tay đè lên → tắt tự vẽ để không bị ghi đè
-$("padTenant").addEventListener("pointerdown", () => {
-  clearTimeout(signTimer);
-  signIsGenerated = false;
-  if ($("autoSign").checked) {
-    $("autoSign").checked = false;
-    try { saveSettings(); } catch {}
-  }
 });
 
 function loadLandlordSig() {
@@ -370,7 +360,7 @@ function collect() {
     deposit: $("deposit").value.trim(),
     pay_cycle: $("pay_cycle").value.trim(),
     pay_before: $("pay_before").value.trim(),
-    tenant_sign: padTenant.trimmed(),
+    tenant_sign: signCanvas,
     tenant_sign_name: $("tenant_name").value.trim(),
     landlord_sign: $("useLandlord").checked && padLandlord ? padLandlord.trimmed() : null,
   };
@@ -380,7 +370,7 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeou
 
 async function make() {
   let data = collect();
-  if (!data.tenant_sign && $("autoSign").checked && currentSignName()) {
+  if (!data.tenant_sign && currentSignName()) {
     await drawGeneratedSignature({ newSeed: true });
     data = collect();
   }
@@ -461,6 +451,8 @@ $("btnDownload").addEventListener("click", async () => {
 // ---------- khởi động ----------
 loadSettings();
 syncSignName(true);
+drawSignPreview();
+if (currentSignName()) drawGeneratedSignature({ newSeed: true });
 if (!$("term_months").value) $("term_months").value = DEFAULT_MONTHS;
 setToday();
 initSites();
@@ -472,6 +464,6 @@ window.addEventListener("resize", () => {
   // chỉ vẽ lại bảng ký khi xoay màn hình (bỏ qua lúc bàn phím / thanh địa chỉ đổi chiều cao)
   if (window.innerWidth === lastW) return;
   lastW = window.innerWidth;
-  padTenant.resize(); padLandlord?.resize();
+  drawSignPreview(); padLandlord?.resize();
 });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

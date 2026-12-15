@@ -10,7 +10,7 @@ Hỗ trợ nhiều cơ sở, mỗi cơ sở có bộ giấy tờ riêng:
 
 Thời hạn hợp đồng mặc định **24 tháng**. Ở bước xuất ảnh, tick chọn xuất Hợp đồng, CT01 hoặc cả hai. CT01 được điền: họ tên, ngày sinh, giới tính, 12 ô số định danh, SĐT, email, họ tên và số định danh chủ hộ (người thuê là chủ hộ), ngày ký ở cột chủ sở hữu và người kê khai, chữ ký và họ tên người kê khai. Chỉ xuất trang 1 của CT01 (các trang sau là chú thích).
 
-Web app chạy trên điện thoại: quét CCCD/hộ chiếu → tự điền hợp đồng → khách ký trên màn hình → xuất 4 ảnh JPG giống chụp tờ giấy bằng điện thoại.
+Web app chạy trên điện thoại: quét CCCD/hộ chiếu → tự điền hợp đồng → chữ ký bên thuê tự sinh từ tên → xuất 4 ảnh JPG giống chụp tờ giấy bằng điện thoại.
 
 Mọi xử lý (quét QR, OCR, vẽ ảnh) chạy **trên trình duyệt điện thoại**, server chỉ phát file tĩnh. Không lưu thông tin khách ở đâu cả. Trên máy chỉ lưu cài đặt (giá thuê, cọc, kiểu ảnh) và chữ ký bên cho thuê (nếu bật).
 
@@ -40,7 +40,7 @@ Mở trang → menu trình duyệt → **Thêm vào màn hình chính** để d�
    - Chế độ hộ chiếu cũng đọc được mặt sau CCCD (3 dòng MRZ), nhưng tên sẽ không dấu.
    - Mẹo: nếu quét trực tiếp khó lấy nét, dùng **Chụp / chọn ảnh**. Camera gốc lấy nét tốt hơn, nhất là trên iPhone.
 2. Nhập SĐT, số tháng (ngày kết thúc tự tính), tiền thuê, cọc… Các ô tiền, kỳ thanh toán, kiểu ảnh được nhớ cho lần sau.
-3. Khách ký vào ô (hoặc tick **Tự vẽ chữ ký từ tên khách** để app tự sinh chữ ký từ **tên lót + tên** — vd “Nguyễn Văn Hùng” → “Văn Hùng”; bấm **Vẽ chữ ký từ tên** để đổi chữ ký khác, chọn được 4 kiểu nét và màu mực, ô **Tên ký** sửa tay được; ký tay đè lên sẽ tự tắt chế độ tự vẽ). Nếu tick “Chèn chữ ký bên cho thuê”, chỉ cần ký 1 lần, chữ ký được lưu trên máy.
+3. Chữ ký bên thuê được app **tự sinh từ tên** khách (không cần ký tay): lấy **tên lót + tên**, **bỏ dấu** (vd “Nguyễn Văn Hùng” → “Van Hung”), viết liền một nét, kiểu chữ ký thật hơn và cố tình hơi khó đọc. Ô **Tên ký** sửa được, chọn được 4 kiểu nét và màu mực, bấm **Đổi chữ ký khác** để ra nét mới. Nếu tick “Chèn chữ ký bên cho thuê”, chỉ cần ký 1 lần, chữ ký được lưu trên máy.
 4. **Tạo ảnh**: chọn kiểu điền (viết tay hoặc đánh máy), nét chữ tay (viết liền nghiêng hoặc chữ in tay), màu mực (xanh, đen), nền (ngẫu nhiên mỗi lần, bàn gỗ, bàn sáng, mặt đá, khăn trải bàn, nền tối, hoặc ảnh phẳng), độ hiệu ứng và độ phân giải. Bấm **Chia sẻ** để gửi thẳng qua Zalo, hoặc **Tải về**. Mỗi lần xuất là một "buổi chụp" mới: mặt bàn, màu đèn, độ sáng, độ nhiễu thay đổi; trong cùng một lần, mỗi trang lại có góc nghiêng, khoảng cách, bóng tay, độ cong/nếp gấp giấy khác nhau.
 
 ## Thêm / sửa form cho từng cơ sở
@@ -73,8 +73,8 @@ public/
   js/render.js     điền chữ, chữ ký lên trang
   js/handwriting.js mô phỏng chữ viết tay bút bi
   js/photo.js      hiệu ứng ảnh chụp (phối cảnh, giấy cong, bóng, ánh sáng, nhiễu)
-  js/signature.js  bảng ký
-  js/signature-gen.js  sinh chữ ký từ tên (tên lót + tên)
+  js/signature.js  bảng ký tay (dùng cho chữ ký bên cho thuê)
+  js/signature-gen.js  sinh chữ ký từ tên (tên lót + tên, bỏ dấu, viết liền)
   assets/sites.json            danh sách cơ sở (sinh tự động)
   assets/sites/<id>/           ảnh trang + layout.json của từng cơ sở
   vendor/          thư viện + font (chạy offline, không gọi CDN)
