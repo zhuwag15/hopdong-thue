@@ -59,3 +59,10 @@ button.light{color:#fff;border:1px solid rgba(255,255,255,.6);width:64px}
 .card.site{padding-top:8px}.card.site label{margin-top:0;font-weight:600;color:var(--ink);font-size:14px}.card.site select{font-weight:600;font-size:17px}
 code{font-size:12px;background:#f2f4f7;padding:1px 4px;border-radius:4px}
 .docs{display:flex;flex-wrap:wrap;gap:2px 18px;margin-bottom:4px}.docs .check{margin-top:4px}.check.off{opacity:.45}
+
+/* chữ ký tự vẽ từ tên */
+.siggen{margin-top:8px;padding-top:6px;border-top:1px solid #eef1f5}
+.siggen .row2{margin-top:0}
+.siggen input,.siggen select{font-size:15px;padding:9px 10px}
+.siggen button{width:100%;margin-top:10px;min-height:42px}
+.siggen .hint{margin-top:6px}

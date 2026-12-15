@@ -83,6 +83,23 @@
     <h2><span class="n">4</span> Chữ ký</h2>
     <div class="sighead"><b>Bên thuê ký</b><button type="button" class="ghost small" id="clrTenant">Xoá</button></div>
     <canvas id="padTenant" class="pad"></canvas>
+    <div class="siggen">
+      <label class="check"><input type="checkbox" id="autoSign" data-keep> Tự vẽ chữ ký từ tên khách</label>
+      <div class="row2">
+        <label>Tên ký <small>(tên lót + tên)</small><input id="sign_name" autocomplete="off" placeholder="Văn Hùng"></label>
+        <label>Kiểu chữ ký
+          <select id="sign_style" data-keep>
+            <option value="random">Ngẫu nhiên</option>
+            <option value="0">Nét bay</option>
+            <option value="1">Mềm liền nét</option>
+            <option value="2">Bút nét thanh</option>
+            <option value="3">Nghiêng đậm</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" id="btnGenSign" class="ghost">Vẽ chữ ký từ tên</button>
+      <p class="hint" id="signHint">Bấm lại nút để đổi chữ ký khác. Ký tay đè lên cũng được.</p>
+    </div>
     <label class="check"><input type="checkbox" id="useLandlord" data-site> Chèn chữ ký bên cho thuê</label>
     <div id="landlordBox" hidden>
       <div class="sighead"><b>Bên cho thuê ký</b> <small>(lưu riêng từng cơ sở)</small><button type="button" class="ghost small" id="clrLandlord">Xoá</button></div>

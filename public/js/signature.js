@@ -58,6 +58,16 @@ export class SignaturePad {
     ctx.stroke();
   }
   clear() { this.ctx.clearRect(0, 0, this.c.width, this.c.height); this.empty = true; }
+  /** Đặt một hình vẽ sẵn (vd chữ ký sinh từ tên) vào giữa bảng ký */
+  setCanvas(src) {
+    this.clear();
+    if (!src) return;
+    const c = this.c, ctx = this.ctx;
+    const k = Math.min((c.width * 0.93) / src.width, (c.height * 0.78) / src.height);
+    const w = src.width * k, h = src.height * k;
+    ctx.drawImage(src, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    this.empty = false;
+  }
   /** Cắt sát nét ký, trả về canvas nền trong suốt (hoặc null nếu chưa ký) */
   trimmed() {
     if (this.empty) return null;
